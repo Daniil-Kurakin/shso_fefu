@@ -89,11 +89,17 @@ class TestNewsListView:
 
 class TestNewsDetailView:
     def test_published_news_detail_accessible(self, client, published_news):
-        url = reverse("news:detail", kwargs={"slug": published_news.slug})
+        url = published_news.get_absolute_url()
         response = client.get(url)
         assert response.status_code == 200
         assert published_news.title.encode() in response.content
         assert published_news.content.encode() in response.content
+
+    def test_legacy_slug_url_redirects_to_id_url(self, client, published_news):
+        url = reverse("news:detail", kwargs={"slug": published_news.slug})
+        response = client.get(url)
+        assert response.status_code == 301
+        assert response["Location"] == published_news.get_absolute_url()
 
     def test_draft_news_404_for_guest(self, client, draft_news):
         url = reverse("news:detail", kwargs={"slug": draft_news.slug})
@@ -102,14 +108,14 @@ class TestNewsDetailView:
 
     def test_draft_news_accessible_for_author(self, client, draft_news, author):
         client.force_login(author)
-        url = reverse("news:detail", kwargs={"slug": draft_news.slug})
+        url = draft_news.get_absolute_url()
         response = client.get(url)
         assert response.status_code == 200
         assert draft_news.title.encode() in response.content
 
     def test_draft_news_accessible_for_admin(self, client, draft_news, admin_user):
         client.force_login(admin_user)
-        url = reverse("news:detail", kwargs={"slug": draft_news.slug})
+        url = draft_news.get_absolute_url()
         response = client.get(url)
         assert response.status_code == 200
         assert draft_news.title.encode() in response.content

@@ -128,7 +128,7 @@ class News(models.Model):
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
-        return reverse("news:detail", kwargs={"slug": self.slug})
+        return reverse("news:detail_by_id", kwargs={"pk": self.pk})
 
     def publish(self, moderator=None):
         """Публикация новости штабом / модератором."""

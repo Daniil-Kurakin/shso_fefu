@@ -1,10 +1,12 @@
+from urllib.parse import unquote
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
+from django.shortcuts import redirect
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
-
 from apps.accounts.models import Role
 from apps.squads.models import Squad
 
@@ -67,6 +69,16 @@ class NewsDetailView(DetailView):
     model = News
     template_name = "news/news_detail.html"
     context_object_name = "news"
+
+    def get_object(self, queryset=None):
+        if "slug" in self.kwargs:
+            self.kwargs["slug"] = unquote(self.kwargs["slug"])
+        return super().get_object(queryset)
+
+    def get(self, request, *args, **kwargs):
+        if "slug" in kwargs:
+            return redirect(self.get_object().get_absolute_url(), permanent=True)
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         # Пользователь видит опубликованные новости, а админы и авторы — и свои черновики

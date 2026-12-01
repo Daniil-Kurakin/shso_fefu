@@ -1,3 +1,5 @@
+from urllib.parse import unquote
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
@@ -6,7 +8,6 @@ from django.shortcuts import redirect
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from django.views.generic.edit import FormMixin
-
 from .forms import VacancyApplicationForm, VacancyForm
 from .models import Vacancy, VacancyApplication
 
@@ -51,6 +52,16 @@ class VacancyDetailView(FormMixin, DetailView):
     template_name = "vacancies/vacancy_detail.html"
     context_object_name = "vacancy"
     form_class = VacancyApplicationForm
+
+    def get_object(self, queryset=None):
+        if "slug" in self.kwargs:
+            self.kwargs["slug"] = unquote(self.kwargs["slug"])
+        return super().get_object(queryset)
+
+    def get(self, request, *args, **kwargs):
+        if "slug" in kwargs:
+            return redirect(self.get_object().get_absolute_url(), permanent=True)
+        return super().get(request, *args, **kwargs)
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()

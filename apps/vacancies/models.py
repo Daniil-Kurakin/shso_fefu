@@ -100,7 +100,7 @@ class Vacancy(models.Model):
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
-        return reverse("vacancies:detail", kwargs={"slug": self.slug})
+        return reverse("vacancies:detail_by_id", kwargs={"pk": self.pk})
 
     @property
     def is_accepting_applications(self) -> bool:
