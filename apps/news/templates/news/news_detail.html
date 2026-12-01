@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n richtext %}
 
 {% block title %}{{ news.title }} — {% trans "ШСО ДВФУ" %}{% endblock %}
 {% block meta_description %}{{ news.lead|default:news.content|striptags|truncatewords:30 }}{% endblock %}
@@ -70,7 +70,7 @@
         {# Лид (анонс) #}
         {% if news.lead %}
           <div class="text-base sm:text-lg text-gray-700 font-medium leading-relaxed bg-blue-50/60 border-l-4 border-blue-600 p-4 rounded-r-xl mb-8">
-            {{ news.lead }}
+            {{ news.lead|rich_text }}
           </div>
         {% endif %}
 
@@ -83,7 +83,7 @@
 
         {# Полный текст новости #}
         <div class="prose max-w-none text-gray-800 leading-relaxed space-y-4 text-base sm:text-lg mb-8">
-          {{ news.content|linebreaks }}
+          {{ news.content|rich_text }}
         </div>
 
         {# Галерея фотографий #}
