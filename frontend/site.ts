@@ -1,6 +1,7 @@
 import "../static/js/timepicker.js";
 import "../static/js/main.js";
 import "../static/js/forms.js";
+import "../static/js/rich-text.js";
 import "../static/js/accordion.js";
 import { initPageBuilder } from "./page-builder";
 import { initRoomBooking } from "./room-booking";
