@@ -1,5 +1,6 @@
 """Санитайзер HTML для защиты от XSS на стандартной библиотеке Python."""
 
+from html import escape
 from html.parser import HTMLParser
 
 ALLOWED_TAGS = {
@@ -72,7 +73,7 @@ class _SafeHTMLParser(HTMLParser):
             tag_allowed = ALLOWED_ATTRS.get(tag_lower, set())
             wildcard_allowed = ALLOWED_ATTRS.get("*", set())
             if attr_lower in tag_allowed or attr_lower in wildcard_allowed:
-                safe_attrs.append(f'{attr_lower}="{val_str}"')
+                safe_attrs.append(f'{attr_lower}="{escape(val_str, quote=True)}"')
 
         attr_str = f" {' '.join(safe_attrs)}" if safe_attrs else ""
         self.result.append(f"<{tag_lower}{attr_str}>")
@@ -88,7 +89,7 @@ class _SafeHTMLParser(HTMLParser):
 
     def handle_data(self, data):
         if not self._skip_tag:
-            self.result.append(data)
+            self.result.append(escape(data))
 
 
 def sanitize_html(text: str) -> str:
