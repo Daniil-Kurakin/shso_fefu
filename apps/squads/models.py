@@ -33,6 +33,11 @@ class Direction(models.Model):
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name, allow_unicode=True)
+        super().save(*args, **kwargs)
+
     @property
     def icon_asset(self):
         label = f"{self.name} {self.slug}".casefold()
@@ -48,10 +53,6 @@ class Direction(models.Model):
                 return f"images/directions/{filename}.svg"
         return ""
 
-    def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(self.name, allow_unicode=True)
-        super().save(*args, **kwargs)
 
 
 class Position(models.Model):
