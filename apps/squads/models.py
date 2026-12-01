@@ -33,6 +33,21 @@ class Direction(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def icon_asset(self):
+        label = f"{self.name} {self.slug}".casefold()
+        for terms, filename in (
+            (("путин", "спуо", "spuo"), "spuo"),
+            (("провод", "соп", "sop"), "sop"),
+            (("сервис", "ссерво", "sservo"), "sservo"),
+            (("строител", "ссо", "sso"), "sso"),
+            (("медицин", "смо", "smo"), "smo"),
+            (("педагог", "спо", "spo"), "spo"),
+        ):
+            if any(term in label for term in terms):
+                return f"images/directions/{filename}.svg"
+        return ""
+
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(self.name, allow_unicode=True)
