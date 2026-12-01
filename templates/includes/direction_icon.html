@@ -1,0 +1,8 @@
+{% load static %}
+{% with asset=direction.icon_asset %}
+  {% if asset %}
+    <img src="{% static asset %}" alt="" class="inline-block shrink-0 object-contain {{ size|default:'w-5 h-5' }}">
+  {% else %}
+    <span aria-hidden="true">{{ direction.icon }}</span>
+  {% endif %}
+{% endwith %}
