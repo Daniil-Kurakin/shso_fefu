@@ -36,3 +36,23 @@ test("the built bundle initializes formsets and submits a changed filter", async
   await expect(page).toHaveURL("https://forms.test/filtered?status=open");
   expect(errors).toEqual([]);
 });
+
+test("rich text description does not silently block form submission", async ({ page }) => {
+  let submitted = "";
+  const fixture = await readFile("frontend/tests/forms.html", "utf8");
+  const timepicker = await readFile("templates/includes/timepicker.html", "utf8");
+  await page.route("https://forms.test/**", async (route) => {
+    if (route.request().method() === "POST") {
+      submitted = route.request().postData() || "";
+      await route.fulfill({ body: "saved" });
+    } else if (new URL(route.request().url()).pathname === "/site.js") {
+      await route.fulfill({ path: "frontend/dist/js/site.js", contentType: "text/javascript" });
+    } else {
+      await route.fulfill({ contentType: "text/html", body: fixture.replace("</body>", '<form method="post"><textarea name="description" data-rich-text required></textarea><button>??????? ??????</button></form>' + timepicker + '</body>') });
+    }
+  });
+  await page.goto("https://forms.test/");
+  await page.locator(".rich-editor").fill("???????? ???????");
+  await page.getByRole("button", { name: "??????? ??????" }).click();
+  expect(new URLSearchParams(submitted).get("description")).toContain("???????? ???????");
+});
