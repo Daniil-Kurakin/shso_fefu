@@ -22,7 +22,7 @@
           <div>
             <div class="flex flex-wrap items-center gap-2 mb-2">
               <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold backdrop-blur-sm">
-                <span>{{ squad.direction.icon }}</span>
+                {% include "includes/direction_icon.html" with direction=squad.direction %}
                 <span>{{ squad.direction.name }}</span>
               </span>
               {% if squad.founding_year %}
