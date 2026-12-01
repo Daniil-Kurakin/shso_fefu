@@ -98,7 +98,7 @@
 
       {% for direction in directions %}
         <div class="group p-6 rounded-2xl border border-gray-200 bg-white hover:border-blue-300 hover:shadow-md transition-all cursor-pointer">
-          <div class="text-3xl mb-3">{{ direction.icon|default:"🏕️" }}</div>
+          <div class="mb-3">{% include "includes/direction_icon.html" with direction=direction size="w-10 h-10" %}</div>
           <h3 class="font-semibold text-gray-900 mb-1 group-hover:text-blue-700 transition-colors">
             {{ direction.name }}
           </h3>
@@ -109,23 +109,16 @@
       {% empty %}
         {# Плейсхолдеры до наполнения базы #}
         {% for item in "123456"|make_list %}
+          {% cycle "images/directions/sso.svg" "images/directions/spo.svg" "images/directions/sservo.svg" "images/directions/smo.svg" "images/directions/sop.svg" "images/directions/spuo.svg" as placeholder_icon silent %}
           <div class="group p-6 rounded-2xl border border-gray-200 bg-white hover:border-blue-300 hover:shadow-md transition-all cursor-pointer">
-            <div class="text-3xl mb-3">
-              {% if forloop.counter == 1 %}🏗️
-              {% elif forloop.counter == 2 %}🎓
-              {% elif forloop.counter == 3 %}🌿
-              {% elif forloop.counter == 4 %}🏥
-              {% elif forloop.counter == 5 %}🎨
-              {% else %}⚡
-              {% endif %}
-            </div>
+            <div class="mb-3"><img src="{% static placeholder_icon %}" alt="" class="w-10 h-10 object-contain"></div>
             <h3 class="font-semibold text-gray-900 mb-1 group-hover:text-blue-700 transition-colors">
               {% if forloop.counter == 1 %}{% trans "Строительный" %}
               {% elif forloop.counter == 2 %}{% trans "Педагогический" %}
-              {% elif forloop.counter == 3 %}{% trans "Сельскохозяйственный" %}
+              {% elif forloop.counter == 3 %}{% trans "Сервисный" %}
               {% elif forloop.counter == 4 %}{% trans "Медицинский" %}
-              {% elif forloop.counter == 5 %}{% trans "Творческий" %}
-              {% else %}{% trans "Сервисный" %}
+              {% elif forloop.counter == 5 %}{% trans "Проводников" %}
+              {% else %}{% trans "Путинный" %}
               {% endif %}
             </h3>
             <p class="text-sm text-gray-500">
