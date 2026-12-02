@@ -112,7 +112,7 @@
                 {% endif %}
                 <div class="flex-1 min-w-0">
                   <h3 class="font-bold text-lg text-gray-900 group-hover:text-blue-700 transition-colors leading-tight truncate">
-                    <a href="{{ squad.get_absolute_url }}">{{ squad.name }}</a>
+                    <a href="{{ squad.get_absolute_url }}?v=20261202">{{ squad.name }}</a>
                   </h3>
                   {% if squad.founding_year %}
                     <p class="text-xs text-gray-400 mt-0.5">
@@ -161,7 +161,7 @@
                   <span>👥</span>
                   <span>{% trans "Количество бойцов :" %} {{ squad.active_members_count }}</span>
                 </div>
-                <a href="{{ squad.get_absolute_url }}" class="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-900 transition-colors">
+                <a href="{{ squad.get_absolute_url }}?v=20261202" class="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-900 transition-colors">
                   <span>{% trans "Страница отряда" %}</span>
                   <span>→</span>
                 </a>
