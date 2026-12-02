@@ -154,6 +154,11 @@ class NewsUpdateView(LoginRequiredMixin, UpdateView):
     form_class = NewsForm
     template_name = "news/news_form.html"
 
+    def get_object(self, queryset=None):
+        if "slug" in self.kwargs:
+            self.kwargs["slug"] = unquote(self.kwargs["slug"])
+        return super().get_object(queryset)
+
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
