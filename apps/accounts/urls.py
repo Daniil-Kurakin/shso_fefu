@@ -8,6 +8,7 @@ app_name = "accounts"
 urlpatterns = [
     # Вход / выход
     path("login/", views.LoginView.as_view(), name="login"),
+    path("auth-required/", views.TemplateView.as_view(template_name="accounts/auth_required.html"), name="auth_required"),
     path("logout/", views.logout_view, name="logout"),
     # Регистрация (152-ФЗ, 149-ФЗ)
     path("register/", views.RegisterView.as_view(), name="register"),

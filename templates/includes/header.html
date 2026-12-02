@@ -115,7 +115,7 @@
                 </div>
               {% endif %}
               {# 3. Админка (для тех, у кого есть к ней доступ) #}
-              {% if user.is_hq_staff or user.role == "admin" or user.role == "owner" %}
+              {% if user.is_request_moderator %}
                 <div class="py-1">
                   <a href="{% url 'requests:moderation' %}"
                      class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 transition">
@@ -211,7 +211,7 @@
               {% trans "Мои заявки" %}
             </a>
           {% endif %}
-          {% if user.is_hq_staff or user.role == "admin" or user.role == "owner" %}
+          {% if user.is_request_moderator %}
             <a href="{% url 'requests:moderation' %}"
                class="px-3.5 py-2.5 rounded-xl text-amber-800 hover:bg-amber-50 transition-colors font-bold">
               ⚡ {% trans "Админка" %}

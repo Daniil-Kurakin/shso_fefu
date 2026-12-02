@@ -85,26 +85,17 @@ class RoomBookingRequestForm(forms.ModelForm):
         self.fields["start_time"].required = False
         self.fields["end_time"].required = False
 
-        # Если пользователь привязан к отрядам, ограничиваем выбор его отрядами
-        if user and not user.is_staff:
-            user_squads = user.memberships.filter(is_active=True).values_list("squad_id", flat=True)
-            self.fields["squad"].queryset = self.fields["squad"].queryset.filter(id__in=user_squads)
-
-        # Предзаполнение отряда заявителя
-        if user:
-            user_squad = None
-            if hasattr(user, "get_managed_squads"):
-                managed = user.get_managed_squads()
-                if managed.exists():
-                    user_squad = managed.first()
-            if not user_squad and hasattr(user, "memberships"):
-                m = user.memberships.filter(is_active=True).first()
-                if m:
-                    user_squad = m.squad
-            if user_squad and not self.initial.get("squad"):
-                self.initial["squad"] = user_squad.pk
-
-        self.fields["squad"].required = False
+        if user and not user.is_request_moderator:
+            squad = user.get_managed_squads().first()
+            self.fields["squad"].queryset = (
+                self.fields["squad"].queryset.filter(pk=squad.pk)
+                if squad else self.fields["squad"].queryset.none()
+            )
+            self.fields["squad"].initial = squad
+            self.fields["squad"].disabled = True
+            self.fields["squad"].required = True
+        else:
+            self.fields["squad"].required = False
 
     def clean(self):
         cleaned_data = super().clean()
@@ -276,25 +267,17 @@ class PassRequestForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        if user and not user.is_staff:
-            user_squads = user.memberships.filter(is_active=True).values_list("squad_id", flat=True)
-            self.fields["squad"].queryset = self.fields["squad"].queryset.filter(id__in=user_squads)
-
-        # Предзаполнение отряда заявителя
-        if user:
-            user_squad = None
-            if hasattr(user, "get_managed_squads"):
-                managed = user.get_managed_squads()
-                if managed.exists():
-                    user_squad = managed.first()
-            if not user_squad and hasattr(user, "memberships"):
-                m = user.memberships.filter(is_active=True).first()
-                if m:
-                    user_squad = m.squad
-            if user_squad and not self.initial.get("squad"):
-                self.initial["squad"] = user_squad.pk
-
-        self.fields["squad"].required = False
+        if user and not user.is_request_moderator:
+            squad = user.get_managed_squads().first()
+            self.fields["squad"].queryset = (
+                self.fields["squad"].queryset.filter(pk=squad.pk)
+                if squad else self.fields["squad"].queryset.none()
+            )
+            self.fields["squad"].initial = squad
+            self.fields["squad"].disabled = True
+            self.fields["squad"].required = True
+        else:
+            self.fields["squad"].required = False
 
     def clean(self):
         cleaned_data = super().clean()

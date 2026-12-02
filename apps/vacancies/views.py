@@ -4,10 +4,12 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.utils.translation import gettext_lazy as _
+from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from django.views.generic.edit import FormMixin
+
 from .forms import VacancyApplicationForm, VacancyForm
 from .models import Vacancy, VacancyApplication
 
@@ -79,6 +81,10 @@ class VacancyDetailView(FormMixin, DetailView):
             )
         )
         context["can_edit"] = can_edit
+        if can_edit:
+            context["applications"] = self.object.applications.select_related("user").order_by(
+                "-created_at"
+            )
         return context
 
     def post(self, request, *args, **kwargs):
@@ -159,3 +165,20 @@ class VacancyUpdateView(LoginRequiredMixin, UpdateView):
     def form_valid(self, form):
         messages.success(self.request, _("Вакансия успешно обновлена!"))
         return super().form_valid(form)
+
+
+class VacancyApplicationDecisionView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        application = get_object_or_404(
+            VacancyApplication.objects.select_related("vacancy__squad"), pk=pk
+        )
+        if not (
+            request.user.is_hq_staff or request.user.can_manage_squad(application.vacancy.squad)
+        ):
+            raise PermissionDenied
+        status = request.POST.get("status")
+        if status not in {VacancyApplication.Status.ACCEPTED, VacancyApplication.Status.REJECTED}:
+            raise PermissionDenied
+        application.status = status
+        application.save(update_fields=["status", "updated_at"])
+        return redirect(application.vacancy.get_absolute_url())

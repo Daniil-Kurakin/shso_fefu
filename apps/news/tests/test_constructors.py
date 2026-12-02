@@ -50,7 +50,7 @@ class TestNewsConstructor:
         url = reverse("news:create")
         response = client.get(url)
         assert response.status_code == 302
-        assert reverse("accounts:login") in response.url
+        assert reverse("accounts:auth_required") in response.url
 
     def test_regular_member_denied(self, client, regular_member_user):
         client.force_login(regular_member_user)

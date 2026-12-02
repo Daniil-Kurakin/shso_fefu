@@ -252,5 +252,34 @@
     </div>
 
   </div>
+  {% if can_edit %}
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Отклики на вакансию</h2>
+        {% for application in applications %}
+          <div class="border-t border-gray-100 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="font-semibold">{{ application.applicant_name }}</p>
+              <p class="text-sm text-gray-600">{{ application.get_contact_type_display }}: {{ application.contact_value }}</p>
+              <p class="text-xs text-gray-500">{{ application.get_status_display }}</p>
+            </div>
+            <div class="flex gap-2">
+              {% if application.status != 'accepted' %}
+                <form method="post" action="{% url 'vacancies:application_decision' application.pk %}">{% csrf_token %}<input type="hidden" name="status" value="accepted"><button class="btn btn-primary">Принять</button></form>
+              {% endif %}
+              {% if application.status != 'rejected' %}
+                <form method="post" action="{% url 'vacancies:application_decision' application.pk %}">{% csrf_token %}<input type="hidden" name="status" value="rejected"><button class="btn btn-outline">Отказать</button></form>
+              {% endif %}
+              {% if application.status == 'accepted' and application.user and vacancy.squad %}
+                <a href="{% url 'squads:member_add' vacancy.squad.slug %}" class="btn btn-outline">Добавить в отряд</a>
+              {% endif %}
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-sm text-gray-500">Откликов пока нет.</p>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
 </div>
 {% endblock %}

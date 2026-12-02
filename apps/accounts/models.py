@@ -146,7 +146,12 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @property
     def is_hq_staff(self) -> bool:
-        """Права штаба: владелец, администратор или куратор."""
+        """Права управления содержимым штаба."""
+        return bool(self.is_superuser or self.role in {Role.OWNER, Role.ADMIN})
+
+    @property
+    def is_request_moderator(self) -> bool:
+        """Просмотр и согласование заявок на помещения и пропуска."""
         return bool(self.is_superuser or self.role in {Role.OWNER, Role.ADMIN, Role.CURATOR})
 
     @property
@@ -154,7 +159,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         """Права комсостава отряда или штаба."""
         if not self.is_authenticated:
             return False
-        if self.is_hq_staff or self.role == Role.SQUAD_STAFF:
+        if self.is_request_moderator:
             return True
         from apps.squads.models import Membership
 

@@ -2,6 +2,7 @@ import logging
 
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.views.generic import TemplateView
 
 from apps.content.models import Quote
@@ -9,6 +10,10 @@ from apps.news.models import News
 from apps.squads.models import Direction
 
 logger = logging.getLogger(__name__)
+
+
+def permission_denied(request, exception):
+    return render(request, "core/permission_denied.html", status=403)
 
 
 class HomeView(TemplateView):

@@ -7,6 +7,8 @@ from django.urls import include, path
 from apps.bot.views import telegram_webhook
 from apps.core.views import healthz
 
+handler403 = "apps.core.views.permission_denied"
+
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("api/telegram/webhook/", telegram_webhook, name="telegram_webhook"),

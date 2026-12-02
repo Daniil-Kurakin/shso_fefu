@@ -34,7 +34,7 @@
     </div>
 
     {# Быстрые действия: Календарь и Django-панель #}
-    <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+    {% if user.is_hq_staff %}<div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
       <a href="{% url 'events:calendar' %}"
          class="btn btn-secondary inline-flex items-center gap-1.5 text-xs">
         <span>📅</span>
@@ -52,7 +52,7 @@
           {% trans "Панель владельца (Django)" %}
         </a>
       {% endif %}
-    </div>
+    </div>{% endif %}
   </div>
 
   {# НАВИГАЦИОННЫЕ ВКЛАДКИ #}
@@ -82,7 +82,7 @@
         {% endif %}
       </a>
 
-      {# Вкладка 3: Ревизии отрядов #}
+      {% if user.is_hq_staff %}{# Вкладка 3: Ревизии отрядов #}
       <a href="?tab=revisions"
          class="inline-flex items-center gap-2 px-5 py-3 border-b-2 font-semibold text-xs tracking-wider transition
            {% if tab == 'revisions' %}border-blue-600 text-blue-700{% else %}border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300{% endif %}">
@@ -106,7 +106,7 @@
         {% endif %}
       </a>
 
-      {# Вкладка 5: Конструктор страниц (только для владельца) #}
+      {% endif %}{# Вкладка 5: Конструктор страниц (только для владельца) #}
       {% if user.is_owner %}
         <a href="?tab=pages"
            class="inline-flex items-center gap-2 px-5 py-3 border-b-2 font-semibold text-xs tracking-wider transition
@@ -118,7 +118,7 @@
         </a>
       {% endif %}
 
-      {# Вкладка 6: Запросы штаба #}
+      {% if user.is_hq_staff %}{# Вкладка 6: Запросы штаба #}
       <a href="?tab=hq_requests"
          class="inline-flex items-center gap-2 px-5 py-3 border-b-2 font-semibold text-xs tracking-wider transition
            {% if tab == 'hq_requests' %}border-blue-600 text-blue-700{% else %}border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300{% endif %}">
@@ -127,6 +127,7 @@
           {{ hq_requests_count }}
         </span>
       </a>
+      {% endif %}
     </div>
   </div>
 
@@ -249,7 +250,7 @@
               </div>
 
               {# Кнопки действий для заявок на рассмотрении #}
-              {% if b.status == 'submitted' %}
+              {% if b.status == 'submitted' and can_review_requests %}
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 self-end lg:self-center"
                      data-disclosure>
                   {# Форма одобрения #}
@@ -362,7 +363,7 @@
               </div>
 
               {# Действия #}
-              {% if p.status == 'submitted' %}
+              {% if p.status == 'submitted' and can_review_requests %}
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 self-end lg:self-center"
                      data-disclosure>
                   <form method="post" class="inline">
@@ -587,7 +588,7 @@
                 </p>
                 {% if item.lead %}
                   <p class="text-xs text-gray-700 bg-gray-50 p-3 rounded-xl mb-3">
-                    <strong>{% trans "Анонс:" %}</strong> {{ item.lead }}
+                    <strong>{% trans "Анонс:" %}</strong> {{ item.lead|striptags }}
                   </p>
                 {% endif %}
                 <div class="flex flex-wrap items-center gap-3 text-xs">

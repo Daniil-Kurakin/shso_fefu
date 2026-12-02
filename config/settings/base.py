@@ -144,7 +144,7 @@ ADMIN_URL = env("DJANGO_ADMIN_URL", "admin/")
 # Пользователи
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = ["apps.accounts.backends.EmailCIBackend"]
-LOGIN_URL = "accounts:login"
+LOGIN_URL = "accounts:auth_required"
 LOGIN_REDIRECT_URL = "accounts:profile"
 LOGOUT_REDIRECT_URL = "core:home"
 PASSWORD_HASHERS = [

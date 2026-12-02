@@ -91,6 +91,12 @@ class SquadDetailView(DetailView):
     template_name = "squads/squad_detail.html"
     context_object_name = "squad"
 
+    def get_object(self, queryset=None):
+        from urllib.parse import unquote
+
+        self.kwargs["slug"] = unquote(self.kwargs["slug"])
+        return super().get_object(queryset)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         squad = self.object

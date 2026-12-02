@@ -229,7 +229,7 @@ class ProfileView(LoginRequiredMixin, TemplateView):
         context["portfolio_form"] = PortfolioItemForm()
         context["vacancy_applications"] = user.vacancy_applications.select_related(
             "vacancy"
-        ).order_by("-id")[:5]
+        ).order_by("-id")
         if user.is_squad_command_staff:
             context["room_bookings"] = user.room_bookings.select_related("room").order_by(
                 "-event_date"

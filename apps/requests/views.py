@@ -19,7 +19,6 @@ from django.views.generic import (
     UpdateView,
 )
 
-from apps.accounts.models import Role
 from apps.content.models import CustomPage
 from apps.news.models import News
 from apps.squads.models import SquadPageRevision
@@ -167,7 +166,8 @@ class RoomBookingDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView)
 
     def test_func(self):
         obj = self.get_object()
-        return self.request.user.is_staff or obj.user == self.request.user
+        user = self.request.user
+        return user.is_request_moderator or obj.user == user or user.can_manage_squad(obj.squad)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -180,7 +180,7 @@ class RoomBookingCancelView(LoginRequiredMixin, View):
 
     def post(self, request, pk):
         booking = get_object_or_404(RoomBookingRequest, pk=pk)
-        if booking.user != request.user and not request.user.is_staff:
+        if booking.user != request.user and not request.user.is_request_moderator:
             raise PermissionDenied
 
         if booking.status in [
@@ -249,7 +249,8 @@ class PassRequestDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView)
 
     def test_func(self):
         obj = self.get_object()
-        return self.request.user.is_staff or obj.user == self.request.user
+        user = self.request.user
+        return obj.user == user or user.is_request_moderator or user.can_manage_squad(obj.squad)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -262,7 +263,7 @@ class PassRequestCancelView(LoginRequiredMixin, View):
 
     def post(self, request, pk):
         pass_req = get_object_or_404(PassRequest, pk=pk)
-        if pass_req.user != request.user and not request.user.is_staff:
+        if pass_req.user != request.user and not request.user.is_request_moderator:
             raise PermissionDenied
 
         if pass_req.status in [PassRequest.Status.APPROVED, PassRequest.Status.SUBMITTED]:
@@ -283,13 +284,13 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
 
     def test_func(self):
         user = self.request.user
-        return bool(
-            user.is_authenticated and (user.is_hq_staff or user.role in {Role.OWNER, Role.ADMIN})
-        )
+        return bool(user.is_authenticated and user.is_squad_command_staff)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         tab = self.request.GET.get("tab", "rooms")
+        if not self.request.user.is_hq_staff and tab not in {"rooms", "passes"}:
+            tab = "rooms"
         status_filter = self.request.GET.get("status", "all")
 
         # 1. Заявки на помещения
@@ -298,6 +299,8 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
             .prefetch_related("premises")
             .order_by("-event_date", "-start_time")
         )
+        if not self.request.user.is_request_moderator:
+            room_qs = room_qs.filter(squad__in=self.request.user.get_managed_squads())
         if status_filter == "pending":
             room_qs = room_qs.filter(status=RoomBookingRequest.Status.SUBMITTED)
         elif status_filter == "approved":
@@ -311,6 +314,8 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
             .prefetch_related("visitors")
             .order_by("-visit_date", "-created_at")
         )
+        if not self.request.user.is_request_moderator:
+            pass_qs = pass_qs.filter(squad__in=self.request.user.get_managed_squads())
         if status_filter == "pending":
             pass_qs = pass_qs.filter(status=PassRequest.Status.SUBMITTED)
         elif status_filter == "approved":
@@ -339,11 +344,12 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
             news_qs = news_qs.filter(status=News.Status.RETURNED)
 
         context["tab"] = tab
+        context["can_review_requests"] = self.request.user.is_request_moderator
         context["status_filter"] = status_filter
         context["room_bookings"] = room_qs
         context["pass_requests"] = pass_qs
-        context["squad_revisions"] = rev_qs
-        context["news_list"] = news_qs
+        context["squad_revisions"] = rev_qs if self.request.user.is_hq_staff else rev_qs.none()
+        context["news_list"] = news_qs if self.request.user.is_hq_staff else news_qs.none()
 
         # 5. Страницы сайта (конструктор - доступ только у владельца)
         if getattr(self.request.user, "is_owner", False):
@@ -358,14 +364,14 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
         hq_qs = HQRequest.objects.annotate(responses_total=Count("responses")).order_by(
             "-created_at"
         )
-        context["hq_requests"] = hq_qs
-        context["hq_requests_count"] = hq_qs.count()
+        context["hq_requests"] = hq_qs if self.request.user.is_hq_staff else hq_qs.none()
+        context["hq_requests_count"] = context["hq_requests"].count()
 
         # Бейджи количества ожидающих согласования
-        context["pending_rooms_count"] = RoomBookingRequest.objects.filter(
+        context["pending_rooms_count"] = room_qs.filter(
             status=RoomBookingRequest.Status.SUBMITTED
         ).count()
-        context["pending_passes_count"] = PassRequest.objects.filter(
+        context["pending_passes_count"] = pass_qs.filter(
             status=PassRequest.Status.SUBMITTED
         ).count()
         context["pending_revisions_count"] = SquadPageRevision.objects.filter(
@@ -381,6 +387,13 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
         return context
 
     def post(self, request, *args, **kwargs):
+        if not request.user.is_request_moderator:
+            raise PermissionDenied
+        if not request.user.is_hq_staff and request.POST.get("action") not in {
+            "approve_room", "reject_room", "approve_premise", "reject_premise",
+            "approve_pass", "reject_pass",
+        }:
+            raise PermissionDenied
         action = request.POST.get("action")
         target_id = request.POST.get("target_id")
         comment = request.POST.get("comment", "").strip()
