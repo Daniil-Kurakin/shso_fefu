@@ -73,6 +73,7 @@ h6 {
 
 .font-heading.home-hero-title {
   font-size: clamp(3rem, 7vw, 5.5rem);
+  line-height: 0.9;
 }
 
 @media (min-width: 1024px) {
