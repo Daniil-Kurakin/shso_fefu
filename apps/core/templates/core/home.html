@@ -28,7 +28,11 @@
         </div>
 
         {# Увеличенный заголовок шрифтом Coolvetica Crammed #}
-        <h1 style="font-size: clamp(3rem, 7vw, 5.5rem)" class="font-extrabold leading-tight mb-6 lg:mb-4 font-heading tracking-wide">
+        <style>
+          .home-hero-title { font-size: clamp(3rem, 7vw, 5.5rem); }
+          @media (min-width: 1024px) { .home-hero-title { font-size: 11rem; } }
+        </style>
+        <h1 class="home-hero-title font-extrabold leading-tight mb-6 lg:mb-4 font-heading tracking-wide">
           {% trans "Штаб студенческих отрядов" %}
           <span class="block text-sky-200">{% trans "ДВФУ" %}</span>
         </h1>
