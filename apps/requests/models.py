@@ -551,7 +551,13 @@ class PassRequest(models.Model):
             )
         if self.pass_type == self.PassType.VEHICLE:
             missing = {}
-            for field in ("entry_point", "visited_objects", "car_make", "car_model", "car_pass_reason"):
+            for field in (
+                "entry_point",
+                "visited_objects",
+                "car_make",
+                "car_model",
+                "car_pass_reason",
+            ):
                 if not getattr(self, field):
                     missing[field] = _("Обязательное поле для автомобильного пропуска.")
             if missing:
@@ -579,10 +585,18 @@ class PassRequest(models.Model):
         self.car_model = ""
         self.car_pass_reason = ""
         self.is_data_purged = True
-        self.save(update_fields=[
-            "official_note", "visitor_list", "car_number", "car_make", "car_model",
-            "car_pass_reason", "is_data_purged", "updated_at",
-        ])
+        self.save(
+            update_fields=[
+                "official_note",
+                "visitor_list",
+                "car_number",
+                "car_make",
+                "car_model",
+                "car_pass_reason",
+                "is_data_purged",
+                "updated_at",
+            ]
+        )
 
     def approve(self, moderator, comment=""):
         self.status = self.Status.APPROVED
@@ -770,13 +784,15 @@ class HQRequest(models.Model):
     def __str__(self):
         return f"{self.title} ({self.get_level_display()})"
 
+    def get_absolute_url(self):
+        return reverse("requests:hq_detail", kwargs={"pk": self.pk})
+
     def clean(self):
         super().clean()
         if self.event_end_date and self.event_end_date < self.event_date:
-            raise ValidationError({"event_end_date": _("Дата окончания не может быть раньше даты начала.")})
-
-    def get_absolute_url(self):
-        return reverse("requests:hq_detail", kwargs={"pk": self.pk})
+            raise ValidationError(
+                {"event_end_date": _("Дата окончания не может быть раньше даты начала.")}
+            )
 
     @property
     def responses_count(self) -> int:

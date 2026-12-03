@@ -77,7 +77,9 @@ class Event(models.Model):
     def clean(self):
         super().clean()
         if self.event_end_date and self.event_end_date < self.event_date:
-            raise ValidationError({"event_end_date": _("Дата окончания не может быть раньше даты начала.")})
+            raise ValidationError(
+                {"event_end_date": _("Дата окончания не может быть раньше даты начала.")}
+            )
         if self.start_time and self.end_time and self.end_time < self.start_time:
             raise ValidationError(
                 {"end_time": _("Время окончания не может быть раньше времени начала.")}

@@ -26,7 +26,8 @@ def test_direction_icon_asset_abbreviation_and_unknown():
 
 def test_direction_icon_template_uses_svg():
     html = render_to_string(
-        "includes/direction_icon.html", {"direction": Direction(name="Медицинское направление", icon="🏥")}
+        "includes/direction_icon.html",
+        {"direction": Direction(name="Медицинское направление", icon="🏥")},
     )
     assert "/static/images/directions/smo.svg" in html
     assert "??" not in html

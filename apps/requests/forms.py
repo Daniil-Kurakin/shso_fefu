@@ -93,7 +93,8 @@ class RoomBookingRequestForm(forms.ModelForm):
             squad = user.get_managed_squads().first()
             self.fields["squad"].queryset = (
                 self.fields["squad"].queryset.filter(pk=squad.pk)
-                if squad else self.fields["squad"].queryset.none()
+                if squad
+                else self.fields["squad"].queryset.none()
             )
             self.fields["squad"].initial = squad
             self.fields["squad"].disabled = True
@@ -266,19 +267,24 @@ class PassRequestForm(forms.ModelForm):
                 attrs={"class": INPUT_CLS, "placeholder": _("Корпус А, библиотека, кампус")}
             ),
             "car_make": forms.TextInput(attrs={"class": INPUT_CLS, "placeholder": _("Toyota")}),
-            "car_model": forms.TextInput(
-                attrs={"class": INPUT_CLS, "placeholder": _("Camry")}
-            ),
+            "car_model": forms.TextInput(attrs={"class": INPUT_CLS, "placeholder": _("Camry")}),
             "car_number": forms.TextInput(
                 attrs={"class": INPUT_CLS, "placeholder": _("А123ВС 125")}
             ),
             "car_pass_reason": forms.Textarea(
-                attrs={"class": INPUT_CLS, "rows": 3, "placeholder": _("Укажите причину необходимости въезда")}
+                attrs={
+                    "class": INPUT_CLS,
+                    "rows": 3,
+                    "placeholder": _("Укажите причину необходимости въезда"),
+                }
             ),
             "visitor_list": forms.FileInput(
                 attrs={
                     "class": INPUT_CLS,
-                    "accept": ".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "accept": (
+                        ".xls,.xlsx,application/vnd.ms-excel,"
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    ),
                 }
             ),
         }
@@ -290,7 +296,8 @@ class PassRequestForm(forms.ModelForm):
             squad = user.get_managed_squads().first()
             self.fields["squad"].queryset = (
                 self.fields["squad"].queryset.filter(pk=squad.pk)
-                if squad else self.fields["squad"].queryset.none()
+                if squad
+                else self.fields["squad"].queryset.none()
             )
             self.fields["squad"].initial = squad
             self.fields["squad"].disabled = True
@@ -318,7 +325,10 @@ class PassRequestForm(forms.ModelForm):
         if visit_date and visit_date < timezone.localdate():
             self.add_error("visit_date", _("Дата визита не может быть в прошлом."))
 
-        if pass_type in {PassRequest.PassType.INDIVIDUAL, PassRequest.PassType.VEHICLE} and not visit_date:
+        if (
+            pass_type in {PassRequest.PassType.INDIVIDUAL, PassRequest.PassType.VEHICLE}
+            and not visit_date
+        ):
             self.add_error("visit_date", _("Укажите дату визита."))
 
         if visit_date and visit_end_date and visit_end_date < visit_date:
@@ -329,7 +339,14 @@ class PassRequestForm(forms.ModelForm):
         required = {
             "individual": ("visited_objects",),
             "group": (),
-            "vehicle": ("entry_point", "visited_objects", "car_make", "car_model", "car_number", "car_pass_reason"),
+            "vehicle": (
+                "entry_point",
+                "visited_objects",
+                "car_make",
+                "car_model",
+                "car_number",
+                "car_pass_reason",
+            ),
         }
         if pass_type in required:
             for name in required[pass_type]:
@@ -339,7 +356,9 @@ class PassRequestForm(forms.ModelForm):
         if pass_type == PassRequest.PassType.GROUP and not has_visitor_list:
             self.add_error("visitor_list", _("Приложите Excel-файл со списком на проход."))
         elif pass_type != PassRequest.PassType.GROUP and has_visitor_list:
-            self.add_error("visitor_list", _("Excel-файл используется только для списков на проход."))
+            self.add_error(
+                "visitor_list", _("Excel-файл используется только для списков на проход.")
+            )
 
         return cleaned_data
 

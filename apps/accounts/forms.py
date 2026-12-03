@@ -291,8 +291,7 @@ class ProfileSettingsForm(forms.ModelForm):
                 }
             ),
             "movement_joined_at": forms.DateInput(
-                format="%Y-%m-%d",
-                attrs={"class": "form-input", "type": "date"}
+                format="%Y-%m-%d", attrs={"class": "form-input", "type": "date"}
             ),
             "language": forms.Select(attrs={"class": "form-select"}),
         }

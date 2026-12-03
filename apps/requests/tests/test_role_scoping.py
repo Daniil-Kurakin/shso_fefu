@@ -19,16 +19,22 @@ def test_squad_staff_sees_only_own_requests_and_cannot_change_squad(client):
     staff = User.objects.create_user("staff@test.ru", "password", role=Role.SQUAD_STAFF)
     applicant = User.objects.create_user("applicant@test.ru", "password")
     Membership.objects.create(
-        user=staff, squad=own,
-        position=Position.objects.create(name="Командир", is_staff=True), is_active=True,
+        user=staff,
+        squad=own,
+        position=Position.objects.create(name="Командир", is_staff=True),
+        is_active=True,
     )
     own_pass = PassRequest.objects.create(
-        user=applicant, squad=own, title="Свой пропуск",
+        user=applicant,
+        squad=own,
+        title="Свой пропуск",
         pass_type=PassRequest.PassType.INDIVIDUAL,
         visit_date=timezone.localdate() + timedelta(days=2),
     )
     other_pass = PassRequest.objects.create(
-        user=applicant, squad=other, title="Чужой пропуск",
+        user=applicant,
+        squad=other,
+        title="Чужой пропуск",
         pass_type=PassRequest.PassType.INDIVIDUAL,
         visit_date=timezone.localdate() + timedelta(days=2),
     )

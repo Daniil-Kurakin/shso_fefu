@@ -14,8 +14,10 @@ def test_only_own_squad_staff_decides_application(client):
     other = Squad.objects.create(name="Чужой", direction=direction)
     staff = User.objects.create_user("staff@example.com", "password", role=Role.SQUAD_STAFF)
     Membership.objects.create(
-        user=staff, squad=own,
-        position=Position.objects.create(name="Командир", is_staff=True), is_active=True,
+        user=staff,
+        squad=own,
+        position=Position.objects.create(name="Командир", is_staff=True),
+        is_active=True,
     )
     vacancy = Vacancy.objects.create(title="Вакансия", squad=other, description="Описание")
     application = VacancyApplication.objects.create(

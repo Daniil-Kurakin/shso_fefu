@@ -83,7 +83,8 @@
         </div>
         {{ form.event_time }}{{ form.daily_times }}
         <section class="space-y-3" data-daily-schedule="request" data-start="{{ form.event_date.id_for_label }}" data-end="{{ form.event_end_date.id_for_label }}" data-legacy-time="{{ form.event_time.id_for_label }}" aria-live="polite">
-          <div><h3 class="text-sm font-bold text-gray-800">{% trans "Время по дням" %}</h3><p class="text-xs text-gray-500">{% trans "Поля времени появятся для каждой выбранной даты." %}</p></div>
+          <div><h3 class="text-sm font-bold text-gray-800">{% trans "Время по дням" %}</h3>
+            <p class="text-xs text-gray-500">{% trans "Поля времени появятся для каждой выбранной даты." %}</p></div>
           <div data-daily-rows class="space-y-3"></div>
         </section>
 

@@ -293,12 +293,14 @@ class PassRequestDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView)
     def test_func(self):
         obj = self.get_object()
         user = self.request.user
-        return (obj.user == user or user.is_request_moderator or user.can_manage_squad(obj.squad))
+        return obj.user == user or user.is_request_moderator or user.can_manage_squad(obj.squad)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["visitors"] = self.object.visitors.all()
-        context["can_cancel"] = self.request.user.is_request_moderator or self.object.user == self.request.user
+        context["can_cancel"] = (
+            self.request.user.is_request_moderator or self.object.user == self.request.user
+        )
         return context
 
 
@@ -307,8 +309,11 @@ class PassVisitorListDownloadView(LoginRequiredMixin, View):
 
     def get(self, request, pk):
         pass_request = get_object_or_404(PassRequest, pk=pk)
-        if not (pass_request.user == request.user or request.user.is_request_moderator
-                or request.user.can_manage_squad(pass_request.squad)):
+        if not (
+            pass_request.user == request.user
+            or request.user.is_request_moderator
+            or request.user.can_manage_squad(pass_request.squad)
+        ):
             raise PermissionDenied
         if not pass_request.visitor_list:
             raise Http404
@@ -406,7 +411,11 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
         elif status_filter == "rejected":
             news_qs = news_qs.filter(status=News.Status.RETURNED)
 
-        context["can_delete_requests"] = self.request.user.role in {Role.ADMIN, Role.CURATOR, Role.OWNER}
+        context["can_delete_requests"] = self.request.user.role in {
+            Role.ADMIN,
+            Role.CURATOR,
+            Role.OWNER,
+        }
         context["view_only_passes"] = view_only_passes
         context["can_review_requests"] = self.request.user.is_request_moderator
         context["tab"] = tab
@@ -433,8 +442,12 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
         context["hq_requests_count"] = context["hq_requests"].count()
 
         # Бейджи количества ожидающих согласования
-        context["pending_rooms_count"] = room_qs.filter(status=RoomBookingRequest.Status.SUBMITTED).count()
-        context["pending_passes_count"] = pass_qs.filter(status=PassRequest.Status.SUBMITTED).count()
+        context["pending_rooms_count"] = room_qs.filter(
+            status=RoomBookingRequest.Status.SUBMITTED
+        ).count()
+        context["pending_passes_count"] = pass_qs.filter(
+            status=PassRequest.Status.SUBMITTED
+        ).count()
         context["pending_revisions_count"] = SquadPageRevision.objects.filter(
             status=SquadPageRevision.Status.PENDING
         ).count()
@@ -451,8 +464,12 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
         if not request.user.is_request_moderator:
             raise PermissionDenied
         if not request.user.is_hq_staff and request.POST.get("action") not in {
-            "approve_room", "reject_room", "approve_premise", "reject_premise",
-            "approve_pass", "reject_pass",
+            "approve_room",
+            "reject_room",
+            "approve_premise",
+            "reject_premise",
+            "approve_pass",
+            "reject_pass",
         }:
             raise PermissionDenied
         action = request.POST.get("action")
@@ -654,7 +671,9 @@ class HQRequestDetailView(DetailView):
         context["user_response"] = user_response
         context["user_can_respond"] = user_can_respond
         context["daily_schedule"] = schedule_for_display(
-            hq_req.event_date, hq_req.event_end_date, hq_req.daily_times,
+            hq_req.event_date,
+            hq_req.event_end_date,
+            hq_req.daily_times,
             legacy_time=hq_req.event_time,
         )
         context["response_form"] = HQRequestResponseForm()

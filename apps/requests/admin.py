@@ -159,7 +159,9 @@ class PassRequestAdmin(admin.ModelAdmin):
     @admin.display(description=_("Даты визита"))
     def visit_interval(self, obj):
         if not obj.visit_date:
-            return _("Указана в Excel-списке") if obj.pass_type == PassRequest.PassType.GROUP else "—"
+            return (
+                _("Указана в Excel-списке") if obj.pass_type == PassRequest.PassType.GROUP else "—"
+            )
         if obj.visit_end_date and obj.visit_end_date != obj.visit_date:
             return (
                 f"{obj.visit_date.strftime('%d.%m.%Y')} – {obj.visit_end_date.strftime('%d.%m.%Y')}"

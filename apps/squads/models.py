@@ -54,7 +54,6 @@ class Direction(models.Model):
         return ""
 
 
-
 class Position(models.Model):
     """Справочник должностей в отряде (командир, комиссар, боец и т.д.)."""
 

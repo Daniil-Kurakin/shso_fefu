@@ -265,10 +265,10 @@
             </div>
             <div class="flex gap-2">
               {% if application.status != 'accepted' %}
-                <form method="post" action="{% url 'vacancies:application_decision' application.pk %}">{% csrf_token %}<input type="hidden" name="status" value="accepted"><button class="btn btn-primary">Принять</button></form>
+                <form method="post" action="{% url 'vacancies:application_decision' application.pk %}">{% csrf_token %}<input type="hidden" name="status" value="accepted"><button type="submit" class="btn btn-primary">Принять</button></form>
               {% endif %}
               {% if application.status != 'rejected' %}
-                <form method="post" action="{% url 'vacancies:application_decision' application.pk %}">{% csrf_token %}<input type="hidden" name="status" value="rejected"><button class="btn btn-outline">Отказать</button></form>
+                <form method="post" action="{% url 'vacancies:application_decision' application.pk %}">{% csrf_token %}<input type="hidden" name="status" value="rejected"><button type="submit" class="btn btn-outline">Отказать</button></form>
               {% endif %}
               {% if application.status == 'accepted' and application.user and vacancy.squad %}
                 <a href="{% url 'squads:member_add' vacancy.squad.pk %}" class="btn btn-outline">Добавить в отряд</a>

@@ -152,11 +152,13 @@ class CalendarView(TemplateView):
         month_start = datetime(year, month, 1).date()
         month_end = datetime(year, month, calendar.monthrange(year, month)[1]).date()
         events_qs = Event.objects.filter(event_date__lte=month_end).filter(
-            models.Q(event_end_date__gte=month_start) | models.Q(event_end_date__isnull=True, event_date__gte=month_start)
+            models.Q(event_end_date__gte=month_start)
+            | models.Q(event_end_date__isnull=True, event_date__gte=month_start)
         )
         # Загрузка штабных запросов за выбранный месяц (автоматическое попадание)
         requests_qs = HQRequest.objects.filter(event_date__lte=month_end).filter(
-            models.Q(event_end_date__gte=month_start) | models.Q(event_end_date__isnull=True, event_date__gte=month_start)
+            models.Q(event_end_date__gte=month_start)
+            | models.Q(event_end_date__isnull=True, event_date__gte=month_start)
         )
 
         if search_query:
@@ -206,11 +208,13 @@ class CalendarView(TemplateView):
                     day_item["end_time"] = day_time(daily["end"]) if "end" in daily else None
                 else:
                     day_item["start_time"] = (
-                        day_time(daily["start"]) if "start" in daily
+                        day_time(daily["start"])
+                        if "start" in daily
                         else (item["start_time"] if is_first_day else None)
                     )
                     day_item["end_time"] = (
-                        day_time(daily["end"]) if "end" in daily
+                        day_time(daily["end"])
+                        if "end" in daily
                         else (item["end_time"] if is_first_day else None)
                     )
                 items_by_date[day].append(day_item)
@@ -285,8 +289,11 @@ class EventDetailView(DetailView):
             user.is_authenticated and (user.is_hq_staff or user.role in {Role.OWNER, Role.ADMIN})
         )
         context["daily_schedule"] = schedule_for_display(
-            self.object.event_date, self.object.event_end_date, self.object.daily_times,
-            self.object.start_time, self.object.end_time,
+            self.object.event_date,
+            self.object.event_end_date,
+            self.object.daily_times,
+            self.object.start_time,
+            self.object.end_time,
         )
         return context
 
@@ -346,7 +353,11 @@ class EventICalExportView(View):
             dt_end_date = req.event_end_date or req.event_date
             first_day = (req.daily_times or {}).get(dt_date.isoformat(), {})
             last_day = (req.daily_times or {}).get(dt_end_date.isoformat(), {})
-            dt_time = day_time(first_day.get("start") or first_day.get("time")) or req.event_time or time(10, 0)
+            dt_time = (
+                day_time(first_day.get("start") or first_day.get("time"))
+                or req.event_time
+                or time(10, 0)
+            )
             dt_end_time = (
                 day_time(last_day.get("end"))
                 or day_time(last_day.get("start") or last_day.get("time"))
