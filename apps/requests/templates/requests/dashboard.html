@@ -33,6 +33,9 @@
           <span>🎫</span>
           <span>{% trans "Оформить пропуск" %}</span>
         </a>
+        {% if user.is_squad_command_staff %}
+          <a href="{% url 'requests:moderation' %}?tab=passes" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-semibold shadow-sm">{% trans "Заявки на пропуска" %}</a>
+        {% endif %}
       </div>
     </div>
 
@@ -203,20 +206,19 @@
                         <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 mt-2">
                           <div>
                             <strong>{% trans "Дата:" %}</strong>
-                            {{ pr.visit_date|date:"d.m.Y" }}
+                            {% if pr.visit_date %}{{ pr.visit_date|date:"d.m.Y" }}{% elif pr.pass_type == "group" %}{% trans "Указана в Excel-списке" %}{% else %}—{% endif %}
                             {% if pr.visit_end_date and pr.visit_end_date != pr.visit_date %}
                               – {{ pr.visit_end_date|date:"d.m.Y" }}
                             {% endif %}
                           </div>
-                          <div>
-                            <strong>{% trans "КПП:" %}</strong> {{ pr.entry_point }}
-                          </div>
-                          <div>
-                            <strong>{% trans "Гостей в списке:" %}</strong> {{ pr.visitors.count }}
-                          </div>
+                          {% if pr.pass_type == "vehicle" %}
+                            <div><strong>{% trans "КПП:" %}</strong> {{ pr.entry_point }}</div>
+                          {% endif %}
+                          {% if pr.visited_objects %}<div><strong>{% trans "Объекты:" %}</strong> {{ pr.visited_objects }}</div>{% endif %}
+                          {% if pr.visitor_list %}<div><strong>{% trans "Список посетителей:" %}</strong> {% trans "Excel-файл" %}</div>{% else %}<div><strong>{% trans "Посетителей:" %}</strong> {{ pr.visitors.count }}</div>{% endif %}
                           {% if pr.car_number %}
                             <div>
-                              <strong>{% trans "Авто:" %}</strong> {{ pr.car_model|default:"" }} ({{ pr.car_number }})
+                              <strong>{% trans "Авто:" %}</strong> {% if pr.car_make %}{{ pr.car_make }} {{ pr.car_model }}{% else %}{{ pr.car_model }}{% endif %} ({{ pr.car_number }})
                             </div>
                           {% endif %}
                         </div>

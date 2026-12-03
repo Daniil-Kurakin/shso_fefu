@@ -8,7 +8,11 @@ app_name = "accounts"
 urlpatterns = [
     # Вход / выход
     path("login/", views.LoginView.as_view(), name="login"),
-    path("auth-required/", views.TemplateView.as_view(template_name="accounts/auth_required.html"), name="auth_required"),
+    path(
+        "auth-required/",
+        views.TemplateView.as_view(template_name="accounts/auth_required.html"),
+        name="auth_required",
+    ),
     path("logout/", views.logout_view, name="logout"),
     # Регистрация (152-ФЗ, 149-ФЗ)
     path("register/", views.RegisterView.as_view(), name="register"),
@@ -17,6 +21,7 @@ urlpatterns = [
     path("resend-activation/", views.ResendActivationView.as_view(), name="resend_activation"),
     # Личный кабинет (витрина профиля)
     path("profile/", views.ProfileView.as_view(), name="profile"),
+    path("profile/<int:pk>/", views.UserProfileView.as_view(), name="user_profile"),
     # Настройки и редактирование профиля (отдельная страница)
     path("profile/settings/", views.ProfileSettingsView.as_view(), name="settings"),
     path("profile/edit/", views.ProfileSettingsView.as_view(), name="profile_edit"),

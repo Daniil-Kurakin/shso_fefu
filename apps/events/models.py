@@ -34,6 +34,8 @@ class Event(models.Model):
         help_text=_("Организатор мероприятия (ШСО ДВФУ, ДМП, отряд и др.)"),
     )
     event_date = models.DateField(_("дата проведения"))
+    event_end_date = models.DateField(_("дата окончания"), blank=True, null=True)
+    daily_times = models.JSONField(_("время по дням"), default=dict, blank=True)
     start_time = models.TimeField(_("время начала"), blank=True, null=True)
     end_time = models.TimeField(_("время окончания"), blank=True, null=True)
     location = models.CharField(_("локация"), max_length=255)
@@ -74,6 +76,10 @@ class Event(models.Model):
 
     def clean(self):
         super().clean()
+        if self.event_end_date and self.event_end_date < self.event_date:
+            raise ValidationError(
+                {"event_end_date": _("Дата окончания не может быть раньше даты начала.")}
+            )
         if self.start_time and self.end_time and self.end_time < self.start_time:
             raise ValidationError(
                 {"end_time": _("Время окончания не может быть раньше времени начала.")}

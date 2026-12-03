@@ -53,10 +53,10 @@
             <img id="avatar-preview"
                  src="{{ user.avatar.url }}"
                  alt="{{ user.get_full_name }}"
-                 class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover ring-2 ring-blue-500/20">
+                 class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover ring-2 ring-blue-500/20">
           {% else %}
             <div id="avatar-preview"
-                 class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 text-white text-2xl font-bold flex items-center justify-center ring-2 ring-blue-500/20">
+                 class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-blue-600 to-blue-800 text-white text-2xl font-bold flex items-center justify-center ring-2 ring-blue-500/20">
               {{ user.get_initials }}
             </div>
           {% endif %}
@@ -122,6 +122,14 @@
           {% endif %}
           <p class="form-help">{% trans "Ссылка на личную страницу ВКонтакте" %}</p>
         </div>
+      </div>
+
+      {# Дата вступления в движение #}
+      <div class="mb-5 max-w-sm">
+        <label class="form-label" for="{{ form.movement_joined_at.id_for_label }}">{{ form.movement_joined_at.label }}</label>
+        {{ form.movement_joined_at }}
+        {% if form.movement_joined_at.errors %}<div class="form-error">{{ form.movement_joined_at.errors }}</div>{% endif %}
+        <p class="form-help">{% trans "Эта дата отличается от даты регистрации на сайте." %}</p>
       </div>
 
       {# Подпись #}

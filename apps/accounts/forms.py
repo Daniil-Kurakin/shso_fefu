@@ -4,6 +4,7 @@ from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth.forms import UserChangeForm as BaseUserChangeForm
 from django.contrib.auth.forms import UserCreationForm as BaseUserCreationForm
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .models import User, UserPortfolioItem
@@ -239,6 +240,7 @@ class ProfileSettingsForm(forms.ModelForm):
             "vk_url",
             "bio",
             "signature",
+            "movement_joined_at",
             "language",
         )
         widgets = {
@@ -288,8 +290,17 @@ class ProfileSettingsForm(forms.ModelForm):
                     "placeholder": _("Например: Командир СПО «Меридиан»"),
                 }
             ),
+            "movement_joined_at": forms.DateInput(
+                format="%Y-%m-%d", attrs={"class": "form-input", "type": "date"}
+            ),
             "language": forms.Select(attrs={"class": "form-select"}),
         }
+
+    def clean_movement_joined_at(self):
+        joined_at = self.cleaned_data.get("movement_joined_at")
+        if joined_at and joined_at > timezone.localdate():
+            raise forms.ValidationError(_("Дата вступления не может быть в будущем."))
+        return joined_at
 
     def clean_phone(self):
         phone = self.cleaned_data.get("phone", "").strip()

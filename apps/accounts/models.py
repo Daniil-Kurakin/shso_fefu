@@ -85,6 +85,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(_("активен"), default=True)
     is_staff = models.BooleanField(_("доступ в админ-панель"), default=False)
     date_joined = models.DateTimeField(_("дата регистрации"), default=timezone.now)
+    movement_joined_at = models.DateField(_("дата вступления в движение"), blank=True, null=True)
 
     # 152-ФЗ «О персональных данных» — согласие и аудит
     consent_personal_data = models.BooleanField(

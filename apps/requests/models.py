@@ -4,12 +4,18 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.bot.services.notifier import notify_user_async
-from apps.core.validators import validate_document_file, validate_image_file
+from apps.core.validators import (
+    validate_document_file,
+    validate_image_file,
+    validate_spreadsheet_file,
+)
 
 
 class CampusPremise(models.Model):
@@ -393,9 +399,9 @@ class PassRequest(models.Model):
     """
 
     class PassType(models.TextChoices):
-        INDIVIDUAL = "individual", _("Индивидуальный пропуск")
-        GROUP = "group", _("Групповой пропуск (от 2 чел.)")
-        VEHICLE = "vehicle", _("Транспортный пропуск (с въездом авто)")
+        INDIVIDUAL = "individual", _("Индивидуальные пропуски")
+        GROUP = "group", _("Списки на проход")
+        VEHICLE = "vehicle", _("Пропуск для автомобиля")
 
     class Status(models.TextChoices):
         DRAFT = "draft", _("Черновик")
@@ -429,7 +435,7 @@ class PassRequest(models.Model):
         choices=PassType.choices,
         default=PassType.INDIVIDUAL,
     )
-    visit_date = models.DateField(_("дата визита (с)"))
+    visit_date = models.DateField(_("дата визита (с)"), null=True, blank=True)
     visit_end_date = models.DateField(
         _("дата окончания визита (по)"),
         null=True,
@@ -437,13 +443,19 @@ class PassRequest(models.Model):
         help_text=_("Заполняется для многодневных мероприятий"),
     )
     entry_point = models.CharField(
-        _("КПП въезда / прохода"),
+        _("КПП"),
         max_length=150,
-        default="Центральный КПП (корпус А)",
-        help_text=_("Например: Северные ворота, Южные ворота, КПП корпуса А, КПП Г"),
+        blank=True,
+        help_text=_("Обязательно для автомобильного пропуска"),
     )
+    visited_objects = models.CharField(
+        _("объекты для посещения"),
+        max_length=500,
+        blank=True,
+    )
+    car_make = models.CharField(_("марка автомобиля"), max_length=80, blank=True)
     car_model = models.CharField(
-        _("марка автомобиля"),
+        _("модель автомобиля"),
         max_length=80,
         blank=True,
         help_text=_("Обязательно для транспортных пропусков"),
@@ -454,6 +466,7 @@ class PassRequest(models.Model):
         blank=True,
         help_text=_("Например: А123ВС 125"),
     )
+    car_pass_reason = models.TextField(_("обоснование пропуска автомобиля"), blank=True)
     official_note = models.FileField(
         _("служебная записка / обоснование"),
         upload_to="pass_notes/%Y/%m/",
@@ -461,6 +474,14 @@ class PassRequest(models.Model):
         null=True,
         validators=[validate_document_file],
         help_text=_("Скан служебной записки с подписью руководства (при наличии)"),
+    )
+    visitor_list = models.FileField(
+        _("список посетителей (Excel)"),
+        upload_to="pass_visitor_lists/%Y/%m/",
+        blank=True,
+        null=True,
+        validators=[validate_spreadsheet_file],
+        help_text=_("Обязательно для типа «Списки на проход»"),
     )
     status = models.CharField(
         _("статус заявки"),
@@ -503,13 +524,19 @@ class PassRequest(models.Model):
 
     def __str__(self):
         user_display = self.user.get_full_name() if self.user_id else "—"
-        date_str = self.visit_date.strftime("%d.%m.%Y") if self.visit_date else "—"
+        date_str = (
+            self.visit_date.strftime("%d.%m.%Y")
+            if self.visit_date
+            else str(_("Указана в Excel-списке"))
+            if self.pass_type == self.PassType.GROUP
+            else "—"
+        )
         return f"Пропуск: {self.title} ({date_str}) [{user_display}]"
 
     def save(self, *args, **kwargs):
         # Автоматический расчет срока очистки ПДн: 30 дней после даты окончания визита
-        if self.visit_date and not self.data_deletion_scheduled_at:
-            target_date = self.visit_end_date or self.visit_date
+        if not self.data_deletion_scheduled_at:
+            target_date = self.visit_end_date or self.visit_date or timezone.localdate()
             self.data_deletion_scheduled_at = target_date + timedelta(days=30)
         super().save(*args, **kwargs)
 
@@ -522,10 +549,20 @@ class PassRequest(models.Model):
             raise ValidationError(
                 {"visit_end_date": _("Дата окончания визита не может быть раньше даты начала.")}
             )
-        if self.pass_type == self.PassType.VEHICLE and not self.car_number:
-            raise ValidationError(
-                {"car_number": _("Для транспортного пропуска необходимо указать госномер авто.")}
-            )
+        if self.pass_type == self.PassType.VEHICLE:
+            missing = {}
+            for field in (
+                "entry_point",
+                "visited_objects",
+                "car_make",
+                "car_model",
+                "car_number",
+                "car_pass_reason",
+            ):
+                if not getattr(self, field):
+                    missing[field] = _("Обязательное поле для автомобильного пропуска.")
+            if missing:
+                raise ValidationError(missing)
 
     def purge_personal_data(self):
         """Очистка персональных данных в соответствии с 152-ФЗ."""
@@ -539,8 +576,28 @@ class PassRequest(models.Model):
                 self.official_note.delete(save=False)
             self.official_note = None
 
+        if self.visitor_list:
+            with contextlib.suppress(Exception):
+                self.visitor_list.delete(save=False)
+            self.visitor_list = None
+
+        self.car_number = ""
+        self.car_make = ""
+        self.car_model = ""
+        self.car_pass_reason = ""
         self.is_data_purged = True
-        self.save(update_fields=["official_note", "is_data_purged", "updated_at"])
+        self.save(
+            update_fields=[
+                "official_note",
+                "visitor_list",
+                "car_number",
+                "car_make",
+                "car_model",
+                "car_pass_reason",
+                "is_data_purged",
+                "updated_at",
+            ]
+        )
 
     def approve(self, moderator, comment=""):
         self.status = self.Status.APPROVED
@@ -551,13 +608,23 @@ class PassRequest(models.Model):
         self.save()
 
         # Уведомление заявителя через Telegram
-        date_str = self.visit_date.strftime("%d.%m.%Y") if self.visit_date else "—"
+        date_str = (
+            self.visit_date.strftime("%d.%m.%Y")
+            if self.visit_date
+            else str(_("Указана в Excel-списке"))
+        )
         message = (
             f"✅ <b>Заявка на пропуск одобрена!</b>\n\n"
             f"🎯 <b>Цель / мероприятие:</b> {self.title}\n"
             f"📅 <b>Дата:</b> {date_str}\n"
-            f"🚪 <b>КПП:</b> {self.entry_point}\n"
         )
+        if self.pass_type == self.PassType.VEHICLE:
+            message += (
+                f"🚪 <b>КПП:</b> {self.entry_point}\n"
+                f"🚗 <b>Автомобиль:</b> {self.car_make} {self.car_model}, {self.car_number}\n"
+            )
+        if self.visited_objects:
+            message += f"📍 <b>Объекты:</b> {self.visited_objects}\n"
         if comment:
             message += f"💬 <b>Резолюция / СЭД:</b> {comment}\n"
         notify_user_async(self.user_id, message)
@@ -571,7 +638,11 @@ class PassRequest(models.Model):
         self.save()
 
         # Уведомление заявителя через Telegram
-        date_str = self.visit_date.strftime("%d.%m.%Y") if self.visit_date else "—"
+        date_str = (
+            self.visit_date.strftime("%d.%m.%Y")
+            if self.visit_date
+            else str(_("Указана в Excel-списке"))
+        )
         message = (
             f"🔴 <b>Заявка на пропуск отклонена</b>\n\n"
             f"🎯 <b>Цель:</b> {self.title}\n"
@@ -584,6 +655,13 @@ class PassRequest(models.Model):
     def cancel(self):
         self.status = self.Status.CANCELLED
         self.save(update_fields=["status", "updated_at"])
+
+
+@receiver(post_delete, sender=PassRequest)
+def delete_pass_visitor_list(sender, instance, **kwargs):
+    if instance.visitor_list:
+        with contextlib.suppress(Exception):
+            instance.visitor_list.delete(save=False)
 
 
 class PassVisitor(models.Model):
@@ -678,6 +756,8 @@ class HQRequest(models.Model):
         help_text=_("Ссылка на мероприятие на dobro.ru (отображается, только если заполнена)"),
     )
     event_date = models.DateField(_("дата проведения"))
+    event_end_date = models.DateField(_("дата окончания"), blank=True, null=True)
+    daily_times = models.JSONField(_("время по дням"), default=dict, blank=True)
     event_time = models.TimeField(_("время проведения"), blank=True, null=True)
     location = models.CharField(_("локация"), max_length=255)
     status = models.CharField(
@@ -707,6 +787,13 @@ class HQRequest(models.Model):
 
     def get_absolute_url(self):
         return reverse("requests:hq_detail", kwargs={"pk": self.pk})
+
+    def clean(self):
+        super().clean()
+        if self.event_end_date and self.event_end_date < self.event_date:
+            raise ValidationError(
+                {"event_end_date": _("Дата окончания не может быть раньше даты начала.")}
+            )
 
     @property
     def responses_count(self) -> int:

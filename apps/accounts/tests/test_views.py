@@ -69,7 +69,7 @@ class TestProfileView:
         url = reverse("accounts:profile")
         response = client.get(url)
         assert response.status_code == 302
-        assert "login" in response["Location"]
+        assert reverse("accounts:auth_required") in response["Location"]
 
     def test_profile_renders_for_authenticated(self, client, user):
         client.force_login(user)
@@ -122,7 +122,7 @@ class TestProfileSettingsView:
         url = reverse("accounts:settings")
         response = client.get(url)
         assert response.status_code == 302
-        assert "login" in response["Location"]
+        assert reverse("accounts:auth_required") in response["Location"]
 
     def test_settings_renders_for_authenticated(self, client, user):
         client.force_login(user)
@@ -158,7 +158,7 @@ class TestPortfolioCRUD:
         url = reverse("accounts:portfolio_add")
         response = client.get(url)
         assert response.status_code == 302
-        assert "login" in response["Location"]
+        assert reverse("accounts:auth_required") in response["Location"]
 
     def test_portfolio_create_success(self, client, user):
         client.force_login(user)
@@ -254,7 +254,7 @@ class TestPasswordChangeView:
         url = reverse("accounts:password_change")
         response = client.get(url)
         assert response.status_code == 302
-        assert "login" in response["Location"]
+        assert reverse("accounts:auth_required") in response["Location"]
 
     def test_change_renders_for_authenticated(self, client, user):
         client.force_login(user)

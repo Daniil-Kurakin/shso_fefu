@@ -5,12 +5,14 @@ from django.contrib import admin
 from django.urls import include, path
 
 from apps.bot.views import telegram_webhook
+from apps.core.media import public_media
 from apps.core.views import healthz
 
 handler403 = "apps.core.views.permission_denied"
 
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
+    path("media/<path:path>", public_media, name="public_media"),
     path("api/telegram/webhook/", telegram_webhook, name="telegram_webhook"),
     path("i18n/", include("django.conf.urls.i18n")),
 ]

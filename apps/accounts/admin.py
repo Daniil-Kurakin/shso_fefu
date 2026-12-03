@@ -80,7 +80,7 @@ class UserAdmin(BaseUserAdmin):
                 )
             },
         ),
-        (_("Даты"), {"fields": ("last_login", "date_joined")}),
+        (_("Даты"), {"fields": ("last_login", "date_joined", "movement_joined_at")}),
     )
     add_fieldsets = ((None, {"classes": ("wide",), "fields": ("email", "password1", "password2")}),)
 

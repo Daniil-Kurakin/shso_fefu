@@ -1,4 +1,4 @@
-# Локальная разработка. Боевой compose-файл будет в части «сервер» этапа 0.
+# Локальная разработка на PostgreSQL и Redis; запуск на ISPmanager описан в DEPLOY-ISPMANAGER.md.
 name: shso
 
 services:

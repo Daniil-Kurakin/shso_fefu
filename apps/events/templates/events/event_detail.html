@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n static richtext %}
 
 {% block title %}{{ event.title }} — {% trans "Календарь событий" %} — {% trans "ШСО ДВФУ" %}{% endblock %}
 
@@ -42,7 +42,7 @@
 
       {# Обложка #}
       {% if event.image %}
-        <div class="relative w-full max-h-96 overflow-hidden bg-gray-900 flex items-center justify-center">
+        <div class="relative w-full aspect-video overflow-hidden bg-gray-900 flex items-center justify-center">
           <img src="{{ event.image.url }}" alt="{{ event.title }}" class="w-full h-full object-cover">
           <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
         </div>
@@ -74,21 +74,16 @@
             <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">{% trans "Дата проведения" %}</div>
             <div class="text-sm font-bold text-gray-900 flex items-center gap-1.5">
               <span>📅</span>
-              <span>{{ event.event_date|date:"d E Y (l)" }}</span>
+              <span>{{ event.event_date|date:"d E Y (l)" }}{% if event.event_end_date and event.event_end_date != event.event_date %} — {{ event.event_end_date|date:"d E Y (l)" }}{% endif %}</span>
             </div>
           </div>
 
           <div>
-            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">{% trans "Время" %}</div>
-            <div class="text-sm font-bold text-gray-900 flex items-center gap-1.5">
-              <span>⏰</span>
-              <span>
-                {% if event.start_time %}
-                  {{ event.start_time|time:"H:i" }}{% if event.end_time %} – {{ event.end_time|time:"H:i" }}{% endif %}
-                {% else %}
-                  {% trans "В течение дня" %}
-                {% endif %}
-              </span>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">{% trans "Время по дням" %}</div>
+            <div class="space-y-1 text-sm font-bold text-gray-900">
+              {% for day in daily_schedule %}
+                <div>{{ day.date|date:"d.m" }}: {% if day.start_time %}{{ day.start_time|time:"H:i" }}{% else %}{% trans "В течение дня" %}{% endif %}{% if day.end_time %} – {{ day.end_time|time:"H:i" }}{% endif %}</div>
+              {% endfor %}
             </div>
           </div>
 
@@ -108,7 +103,7 @@
               {% trans "О мероприятии" %}
             </h2>
             <div class="prose prose-blue max-w-none text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-              {{ event.description }}
+              {{ event.description|rich_text }}
             </div>
           </div>
         {% endif %}

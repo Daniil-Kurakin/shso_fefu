@@ -12,8 +12,8 @@
 
   {{ v_form.id }}
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-    <div class="sm:col-span-2">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div>
       <label for="{{ v_form.full_name.id_for_label }}" class="block text-xs font-semibold text-gray-600 mb-1">
         {{ v_form.full_name.label }} <span class="text-red-500">*</span>
       </label>
@@ -25,7 +25,7 @@
 
     <div>
       <label for="{{ v_form.phone.id_for_label }}" class="block text-xs font-semibold text-gray-600 mb-1">
-        {{ v_form.phone.label }}
+        {{ v_form.phone.label }} <span class="text-red-500">*</span>
       </label>
       {{ v_form.phone }}
       {% if v_form.phone.errors %}
@@ -33,34 +33,5 @@
       {% endif %}
     </div>
 
-    <div>
-      <label for="{{ v_form.document_type.id_for_label }}" class="block text-xs font-semibold text-gray-600 mb-1">
-        {{ v_form.document_type.label }} <span class="text-red-500">*</span>
-      </label>
-      {{ v_form.document_type }}
-      {% if v_form.document_type.errors %}
-        <p class="text-xs text-red-600 mt-1">{{ v_form.document_type.errors.0 }}</p>
-      {% endif %}
-    </div>
-
-    <div>
-      <label for="{{ v_form.document_data.id_for_label }}" class="block text-xs font-semibold text-gray-600 mb-1">
-        {{ v_form.document_data.label }} <span class="text-red-500">*</span>
-      </label>
-      {{ v_form.document_data }}
-      {% if v_form.document_data.errors %}
-        <p class="text-xs text-red-600 mt-1">{{ v_form.document_data.errors.0 }}</p>
-      {% endif %}
-    </div>
-
-    <div>
-      <label for="{{ v_form.organization.id_for_label }}" class="block text-xs font-semibold text-gray-600 mb-1">
-        {{ v_form.organization.label }}
-      </label>
-      {{ v_form.organization }}
-      {% if v_form.organization.errors %}
-        <p class="text-xs text-red-600 mt-1">{{ v_form.organization.errors.0 }}</p>
-      {% endif %}
-    </div>
   </div>
 </div>

@@ -1,3 +1,5 @@
+from urllib.parse import unquote
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -46,6 +48,12 @@ def user_can_transfer_squad(user, squad: Squad) -> bool:
     ).exists()
 
 
+def get_squad_from_url(kwargs):
+    if "pk" in kwargs:
+        return get_object_or_404(Squad, pk=kwargs["pk"])
+    return get_object_or_404(Squad, slug=unquote(kwargs["slug"]))
+
+
 class SquadListView(ListView):
     """Каталог отрядов ШСО ДВФУ с фильтром по направлениям и набору."""
 
@@ -92,9 +100,8 @@ class SquadDetailView(DetailView):
     context_object_name = "squad"
 
     def get_object(self, queryset=None):
-        from urllib.parse import unquote
-
-        self.kwargs["slug"] = unquote(self.kwargs["slug"])
+        if "slug" in self.kwargs:
+            self.kwargs["slug"] = unquote(self.kwargs["slug"])
         return super().get_object(queryset)
 
     def get_context_data(self, **kwargs):
@@ -137,7 +144,7 @@ class SquadRevisionCreateView(LoginRequiredMixin, CreateView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
-        self.squad = get_object_or_404(Squad, slug=self.kwargs["slug"])
+        self.squad = get_squad_from_url(self.kwargs)
         if not user_can_edit_squad(request.user, self.squad):
             raise PermissionDenied(_("Редактировать страницу отряда может только его комсостав."))
         return super().dispatch(request, *args, **kwargs)
@@ -183,7 +190,7 @@ class SquadTransferCreateView(LoginRequiredMixin, CreateView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
-        self.squad = get_object_or_404(Squad, slug=self.kwargs["slug"])
+        self.squad = get_squad_from_url(self.kwargs)
         if not user_can_transfer_squad(request.user, self.squad):
             raise PermissionDenied(_("Инициировать перевод бойца может только командир отряда."))
         return super().dispatch(request, *args, **kwargs)
@@ -243,7 +250,7 @@ class SquadMemberAddView(LoginRequiredMixin, FormView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
-        self.squad = get_object_or_404(Squad, slug=self.kwargs["slug"])
+        self.squad = get_squad_from_url(self.kwargs)
         if not request.user.can_manage_squad(self.squad):
             raise PermissionDenied(_("Добавлять бойцов может только комсостав отряда или штаб."))
         return super().dispatch(request, *args, **kwargs)
@@ -273,8 +280,8 @@ class SquadMemberAddView(LoginRequiredMixin, FormView):
 class SquadMemberToVeteranView(LoginRequiredMixin, View):
     """Перевод бойца в ветераны отряда или возврат в активный состав (комсостав отряда или штаб)."""
 
-    def post(self, request, slug, membership_id):
-        squad = get_object_or_404(Squad, slug=slug)
+    def post(self, request, membership_id, **kwargs):
+        squad = get_squad_from_url(kwargs)
         if not request.user.can_manage_squad(squad):
             raise PermissionDenied(
                 _("Переводить бойцов в ветераны может только комсостав этого отряда или штаб.")

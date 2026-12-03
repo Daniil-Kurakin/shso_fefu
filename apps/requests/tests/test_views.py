@@ -13,12 +13,14 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def user():
-    staff = User.objects.create_user(
+    user = User.objects.create_user(
         "user1@example.com", "pass-12345", full_name="Алексей Заявитель", role=Role.SQUAD_STAFF
     )
-    squad = Squad.objects.create(name="Тестовый отряд", direction=Direction.objects.create(name="Тестовое направление"))
-    Membership.objects.create(user=staff, squad=squad, position=Position.objects.create(name="Командир", is_staff=True), is_active=True)
-    return staff
+    direction = Direction.objects.create(name="Строительное", slug="stroitelnoe")
+    squad = Squad.objects.create(name="ССО Тест", slug="sso-test", direction=direction)
+    position = Position.objects.create(name="Командир тестового отряда", is_staff=True)
+    Membership.objects.create(user=user, squad=squad, position=position)
+    return user
 
 
 @pytest.fixture
@@ -220,9 +222,10 @@ class TestPassRequestViews:
 
         data = {
             "title": "Гости на фестиваль",
-            "pass_type": PassRequest.PassType.GROUP,
+            "pass_type": PassRequest.PassType.INDIVIDUAL,
             "visit_date": visit_d.strftime("%Y-%m-%d"),
             "entry_point": "Северные ворота",
+            "visited_objects": "Корпус А",
             "data_consent": True,
             # Management form для visitors formset
             "visitors-TOTAL_FORMS": "2",
@@ -271,7 +274,7 @@ class TestPassRequestViews:
 
 
 class TestAdminModerationView:
-    def test_moderation_available_to_squad_staff(self, client, user):
+    def test_moderation_renders_for_squad_staff(self, client, user):
         client.force_login(user)
         url = reverse("requests:moderation")
         response = client.get(url)

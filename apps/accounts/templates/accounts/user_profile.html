@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ profile_user.get_full_name|default:profile_user.email }} — {% trans "Профиль" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+  <section class="card-base p-6 sm:p-8">
+    <div class="flex flex-col sm:flex-row items-start gap-6">
+      {% if profile_user.avatar %}
+        <img src="{{ profile_user.avatar.url }}" alt="{{ profile_user.get_full_name }}" class="w-24 h-24 rounded-full object-cover">
+      {% else %}
+        <div class="w-24 h-24 rounded-full bg-blue-700 text-white text-3xl font-bold flex items-center justify-center">{{ profile_user.get_initials }}</div>
+      {% endif %}
+      <div class="min-w-0 space-y-3">
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">{{ profile_user.get_full_name|default:profile_user.email }}</h1>
+        {% if profile_user.signature %}<p class="text-gray-600">{{ profile_user.signature }}</p>{% endif %}
+        {% if profile_user.bio %}<p class="text-gray-700 whitespace-pre-line">{{ profile_user.bio }}</p>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card-base p-6 sm:p-8">
+    <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-4">{% trans "Контакты" %}</h2>
+    <ul class="space-y-3 text-gray-700 break-words">
+      <li><span class="font-semibold">Email:</span> <a href="mailto:{{ profile_user.email }}" class="text-blue-700 hover:underline">{{ profile_user.email }}</a></li>
+      {% if profile_user.phone %}<li><span class="font-semibold">{% trans "Телефон" %}:</span> <a href="tel:{{ profile_user.phone }}" class="text-blue-700 hover:underline">{{ profile_user.phone }}</a></li>{% endif %}
+      {% if profile_user.telegram %}<li><span class="font-semibold">Telegram:</span> {{ profile_user.telegram }}</li>{% endif %}
+      {% if profile_user.vk_url %}<li><span class="font-semibold">{% trans "ВКонтакте" %}:</span> <a href="{{ profile_user.vk_url }}" target="_blank" rel="noopener noreferrer" class="text-blue-700 hover:underline">{{ profile_user.vk_url }}</a></li>{% endif %}
+    </ul>
+  </section>
+
+  <section class="card-base p-6 sm:p-8">
+    <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-5">{% trans "Портфолио и достижения" %}</h2>
+    {% for item in profile_user.portfolio_items.all %}
+      <article class="border-t border-gray-200 py-5 first:border-t-0 first:pt-0">
+        <div class="flex flex-wrap items-center gap-2 text-sm text-gray-500 mb-2">
+          <span>{{ item.get_category_display }}</span><span>·</span><span>{{ item.year }}</span>
+        </div>
+        <h3 class="text-lg font-semibold text-gray-900">{{ item.title }}</h3>
+        {% if item.organization %}<p class="text-sm text-gray-500 mt-1">{{ item.organization }}</p>{% endif %}
+        {% if item.description %}<p class="text-gray-700 whitespace-pre-line mt-2">{{ item.description }}</p>{% endif %}
+        {% if item.image %}<a href="{{ item.image.url }}" target="_blank" rel="noopener noreferrer" class="inline-block mt-3"><img src="{{ item.image.url }}" alt="{{ item.title }}" class="max-w-full max-h-72 rounded-xl object-contain"></a>{% endif %}
+      </article>
+    {% empty %}
+      <p class="text-gray-500">{% trans "В портфолио пока нет записей" %}</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

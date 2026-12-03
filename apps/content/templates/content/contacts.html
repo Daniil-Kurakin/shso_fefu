@@ -43,7 +43,7 @@
                 {{ site_settings.hq_office|default:"о. Русский, Кампус ДВФУ, корпус А, ауд. А826" }}
               </div>
               <div class="text-xs text-blue-300 mt-1">
-                {% trans "Уровень 8 (рабочий офис, без бронирования)" %}
+                {% trans "Уровень 8" %}
               </div>
             </div>
 
@@ -52,9 +52,9 @@
               <div class="text-xs text-blue-200 uppercase tracking-wider font-semibold mb-1">
                 {% trans "Электронная почта" %}
               </div>
-              <a href="mailto:{{ site_settings.hq_email|default:'shso@dvfu.ru' }}"
+              <a href="mailto:{{ site_settings.hq_email|default:'shsodvfu@yandex.ru' }}"
                  class="text-sm font-medium text-white hover:text-cyan-300 transition-colors underline decoration-white/40">
-                {{ site_settings.hq_email|default:"shso@dvfu.ru" }}
+                {{ site_settings.hq_email|default:"shsodvfu@yandex.ru" }}
               </a>
               <div class="text-xs text-blue-300 mt-1">
                 {% trans "Для официальных писем и запросов" %}

@@ -1,7 +1,11 @@
+import re
+
 from django import forms
 from django.forms import inlineformset_factory
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from apps.core.daily_schedule import clean_daily_times, day_time
 
 from .models import (
     BookedPremise,
@@ -89,7 +93,8 @@ class RoomBookingRequestForm(forms.ModelForm):
             squad = user.get_managed_squads().first()
             self.fields["squad"].queryset = (
                 self.fields["squad"].queryset.filter(pk=squad.pk)
-                if squad else self.fields["squad"].queryset.none()
+                if squad
+                else self.fields["squad"].queryset.none()
             )
             self.fields["squad"].initial = squad
             self.fields["squad"].disabled = True
@@ -236,9 +241,12 @@ class PassRequestForm(forms.ModelForm):
             "visit_date",
             "visit_end_date",
             "entry_point",
+            "visited_objects",
+            "car_make",
             "car_model",
             "car_number",
-            "official_note",
+            "car_pass_reason",
+            "visitor_list",
             "data_consent",
         )
         widgets = {
@@ -253,15 +261,32 @@ class PassRequestForm(forms.ModelForm):
             "visit_date": forms.DateInput(attrs={"class": INPUT_CLS, "type": "date"}),
             "visit_end_date": forms.DateInput(attrs={"class": INPUT_CLS, "type": "date"}),
             "entry_point": forms.TextInput(
-                attrs={"class": INPUT_CLS, "placeholder": _("Северные ворота / КПП корпус А")}
+                attrs={"class": INPUT_CLS, "placeholder": _("Например: Центральный КПП")}
             ),
-            "car_model": forms.TextInput(
-                attrs={"class": INPUT_CLS, "placeholder": _("Lada Vesta")}
+            "visited_objects": forms.TextInput(
+                attrs={"class": INPUT_CLS, "placeholder": _("Корпус А, библиотека, кампус")}
             ),
+            "car_make": forms.TextInput(attrs={"class": INPUT_CLS, "placeholder": _("Toyota")}),
+            "car_model": forms.TextInput(attrs={"class": INPUT_CLS, "placeholder": _("Camry")}),
             "car_number": forms.TextInput(
                 attrs={"class": INPUT_CLS, "placeholder": _("А123ВС 125")}
             ),
-            "official_note": forms.FileInput(attrs={"class": INPUT_CLS}),
+            "car_pass_reason": forms.Textarea(
+                attrs={
+                    "class": INPUT_CLS,
+                    "rows": 3,
+                    "placeholder": _("Укажите причину необходимости въезда"),
+                }
+            ),
+            "visitor_list": forms.FileInput(
+                attrs={
+                    "class": INPUT_CLS,
+                    "accept": (
+                        ".xls,.xlsx,application/vnd.ms-excel,"
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    ),
+                }
+            ),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -271,7 +296,8 @@ class PassRequestForm(forms.ModelForm):
             squad = user.get_managed_squads().first()
             self.fields["squad"].queryset = (
                 self.fields["squad"].queryset.filter(pk=squad.pk)
-                if squad else self.fields["squad"].queryset.none()
+                if squad
+                else self.fields["squad"].queryset.none()
             )
             self.fields["squad"].initial = squad
             self.fields["squad"].disabled = True
@@ -284,20 +310,54 @@ class PassRequestForm(forms.ModelForm):
         visit_date = cleaned_data.get("visit_date")
         visit_end_date = cleaned_data.get("visit_end_date")
         pass_type = cleaned_data.get("pass_type")
-        car_number = cleaned_data.get("car_number")
+        has_visitor_list = bool(cleaned_data.get("visitor_list"))
+        if pass_type == PassRequest.PassType.GROUP:
+            cleaned_data["visit_date"] = None
+            cleaned_data["visit_end_date"] = None
+            visit_date = None
+            visit_end_date = None
+        if pass_type != PassRequest.PassType.VEHICLE:
+            for name in ("entry_point", "car_make", "car_model", "car_number", "car_pass_reason"):
+                cleaned_data[name] = ""
+        if pass_type == PassRequest.PassType.GROUP:
+            cleaned_data["visited_objects"] = ""
 
         if visit_date and visit_date < timezone.localdate():
             self.add_error("visit_date", _("Дата визита не может быть в прошлом."))
+
+        if (
+            pass_type in {PassRequest.PassType.INDIVIDUAL, PassRequest.PassType.VEHICLE}
+            and not visit_date
+        ):
+            self.add_error("visit_date", _("Укажите дату визита."))
 
         if visit_date and visit_end_date and visit_end_date < visit_date:
             self.add_error(
                 "visit_end_date", _("Дата окончания визита не может быть раньше даты начала.")
             )
 
-        if pass_type == PassRequest.PassType.VEHICLE and not car_number:
-            self.add_error(
+        required = {
+            "individual": ("visited_objects",),
+            "group": (),
+            "vehicle": (
+                "entry_point",
+                "visited_objects",
+                "car_make",
+                "car_model",
                 "car_number",
-                _("Для транспортного пропуска необходимо указать госномер автомобиля."),
+                "car_pass_reason",
+            ),
+        }
+        if pass_type in required:
+            for name in required[pass_type]:
+                if not cleaned_data.get(name):
+                    self.add_error(name, _("Заполните это поле для выбранного типа пропуска."))
+
+        if pass_type == PassRequest.PassType.GROUP and not has_visitor_list:
+            self.add_error("visitor_list", _("Приложите Excel-файл со списком на проход."))
+        elif pass_type != PassRequest.PassType.GROUP and has_visitor_list:
+            self.add_error(
+                "visitor_list", _("Excel-файл используется только для списков на проход.")
             )
 
         return cleaned_data
@@ -308,7 +368,7 @@ class PassVisitorForm(forms.ModelForm):
 
     class Meta:
         model = PassVisitor
-        fields = ("full_name", "document_type", "document_data", "organization", "phone")
+        fields = ("full_name", "phone")
         widgets = {
             "full_name": forms.TextInput(
                 attrs={"class": INPUT_CLS, "placeholder": _("Иванов Иван Иванович")}
@@ -325,6 +385,16 @@ class PassVisitorForm(forms.ModelForm):
             ),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["phone"].required = True
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"].strip()
+        if len(re.sub(r"\D", "", phone)) < 10:
+            raise forms.ValidationError(_("Введите корректный номер телефона (не менее 10 цифр)."))
+        return phone
+
 
 PassVisitorFormSet = inlineformset_factory(
     PassRequest,
@@ -332,11 +402,33 @@ PassVisitorFormSet = inlineformset_factory(
     form=PassVisitorForm,
     extra=1,
     can_delete=True,
+    max_num=15,
+    validate_max=True,
 )
 
 
 class HQRequestForm(forms.ModelForm):
     """Форма создания и редактирования запроса штаба (для админов и владельца)."""
+
+    daily_times = forms.JSONField(required=False, widget=forms.HiddenInput())
+
+    def clean_daily_times(self):
+        schedule = clean_daily_times(
+            self.cleaned_data.get("daily_times") or {},
+            self.cleaned_data.get("event_date"),
+            self.cleaned_data.get("event_end_date"),
+            ("start", "end"),
+        )
+        return schedule
+
+    def clean(self):
+        cleaned = super().clean()
+        first_day = cleaned.get("event_date")
+        if first_day:
+            cleaned["event_time"] = day_time(
+                cleaned.get("daily_times", {}).get(first_day.isoformat(), {}).get("start")
+            )
+        return cleaned
 
     class Meta:
         model = HQRequest
@@ -348,6 +440,8 @@ class HQRequestForm(forms.ModelForm):
             "level",
             "dobro_ru_url",
             "event_date",
+            "event_end_date",
+            "daily_times",
             "event_time",
             "location",
             "status",
@@ -366,6 +460,7 @@ class HQRequestForm(forms.ModelForm):
                     "placeholder": _(
                         "Подробное описание задачи, условий участия и задач отряда..."
                     ),
+                    "data-rich-text": "true",
                 }
             ),
             "customer": forms.TextInput(
@@ -384,9 +479,9 @@ class HQRequestForm(forms.ModelForm):
                 }
             ),
             "event_date": forms.DateInput(attrs={"class": INPUT_CLS, "type": "date"}),
-            "event_time": forms.TimeInput(
-                attrs={"class": INPUT_CLS, "type": "time", "data-timepicker": "true"}
-            ),
+            "event_end_date": forms.DateInput(attrs={"class": INPUT_CLS, "type": "date"}),
+            "daily_times": forms.HiddenInput(),
+            "event_time": forms.HiddenInput(),
             "location": forms.TextInput(
                 attrs={
                     "class": INPUT_CLS,

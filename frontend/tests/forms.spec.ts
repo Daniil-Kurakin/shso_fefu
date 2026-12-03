@@ -48,11 +48,11 @@ test("rich text description does not silently block form submission", async ({ p
     } else if (new URL(route.request().url()).pathname === "/site.js") {
       await route.fulfill({ path: "frontend/dist/js/site.js", contentType: "text/javascript" });
     } else {
-      await route.fulfill({ contentType: "text/html", body: fixture.replace("</body>", '<form method="post"><textarea name="description" data-rich-text required></textarea><button>??????? ??????</button></form>' + timepicker + '</body>') });
+      await route.fulfill({ contentType: "text/html", body: fixture.replace("</body>", '<form method="post"><textarea name="description" data-rich-text required></textarea><button>Сохранить форму</button></form>' + timepicker + '</body>') });
     }
   });
   await page.goto("https://forms.test/");
-  await page.locator(".rich-editor").fill("???????? ???????");
-  await page.getByRole("button", { name: "??????? ??????" }).click();
-  expect(new URLSearchParams(submitted).get("description")).toContain("???????? ???????");
+  await page.locator(".rich-editor").fill("Описание заявки");
+  await page.getByRole("button", { name: "Сохранить форму" }).click();
+  expect(new URLSearchParams(submitted).get("description")).toContain("Описание заявки");
 });

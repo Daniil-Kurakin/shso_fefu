@@ -1,202 +1,109 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% trans "Оформление пропуска" %} — {% trans "ШСО ДВФУ" %}{% endblock %}
 
 {% block content %}
 <div class="bg-gray-50 min-h-screen py-10">
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-
-    {# Хлебные крошки #}
     <nav class="flex items-center gap-2 text-xs text-gray-500 mb-6" aria-label="Breadcrumb">
-      <a href="{% url 'core:home' %}" class="hover:text-blue-700 transition-colors">{% trans "Главная" %}</a>
-      <span>/</span>
-      <a href="{% url 'requests:dashboard' %}" class="hover:text-blue-700 transition-colors">{% trans "Мои заявки" %}</a>
-      <span>/</span>
+      <a href="{% url 'core:home' %}" class="hover:text-blue-700">{% trans "Главная" %}</a><span>/</span>
+      <a href="{% url 'requests:dashboard' %}" class="hover:text-blue-700">{% trans "Мои заявки" %}</a><span>/</span>
       <span class="text-gray-900 font-medium">{% trans "Оформление пропуска" %}</span>
     </nav>
 
     <div class="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm">
       <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-900">
-          {% trans "Заявка на пропуск в кампус ДВФУ" %}
-        </h1>
-        <p class="text-sm text-gray-600 mt-1">
-          {% trans "Оформление разовых и групповых пропусков для гостей, спикеров, артистов и автотранспорта." %}
-        </p>
+        <h1 class="text-2xl font-bold text-gray-900">{% trans "Заявка на пропуск в кампус ДВФУ" %}</h1>
+        <p class="text-sm text-gray-600 mt-1">{% trans "Заполните данные в зависимости от типа пропуска." %}</p>
       </div>
 
       <form method="post" enctype="multipart/form-data" class="space-y-6">
         {% csrf_token %}
-
         {% if form.non_field_errors %}
           <div class="p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
-            {% for error in form.non_field_errors %}
-              <p>{{ error }}</p>
-            {% endfor %}
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
           </div>
         {% endif %}
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-
-          {# Название / цель мероприятия #}
           <div class="sm:col-span-2">
-            <label for="{{ form.title.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              {{ form.title.label }} <span class="text-red-500">*</span>
-            </label>
-            {{ form.title }}
-            {% if form.title.errors %}
-              <p class="mt-1.5 text-xs text-red-600 font-medium">{{ form.title.errors.0 }}</p>
-            {% endif %}
+            <label for="{{ form.title.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.title.label }} <span class="text-red-500">*</span></label>
+            {{ form.title }}{% if form.title.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.title.errors.0 }}</p>{% endif %}
           </div>
-
-          {# Тип пропуска #}
           <div>
-            <label for="{{ form.pass_type.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              {{ form.pass_type.label }} <span class="text-red-500">*</span>
-            </label>
-            {{ form.pass_type }}
-            {% if form.pass_type.errors %}
-              <p class="mt-1.5 text-xs text-red-600 font-medium">{{ form.pass_type.errors.0 }}</p>
-            {% endif %}
+            <label for="{{ form.pass_type.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.pass_type.label }} <span class="text-red-500">*</span></label>
+            {{ form.pass_type }}{% if form.pass_type.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.pass_type.errors.0 }}</p>{% endif %}
           </div>
-
-          {# Отряд #}
           <div>
-            <label for="{{ form.squad.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              {{ form.squad.label }}
-            </label>
-            {{ form.squad }}
-            {% if form.squad.errors %}
-              <p class="mt-1.5 text-xs text-red-600 font-medium">{{ form.squad.errors.0 }}</p>
-            {% endif %}
+            <label for="{{ form.squad.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.squad.label }}</label>
+            {{ form.squad }}{% if form.squad.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.squad.errors.0 }}</p>{% endif %}
           </div>
-
-          {# Дата визита с #}
-          <div>
-            <label for="{{ form.visit_date.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              {{ form.visit_date.label }} <span class="text-red-500">*</span>
-            </label>
-            {{ form.visit_date }}
-            {% if form.visit_date.errors %}
-              <p class="mt-1.5 text-xs text-red-600 font-medium">{{ form.visit_date.errors.0 }}</p>
-            {% endif %}
+          <div data-visit-dates data-required="true">
+            <label for="{{ form.visit_date.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.visit_date.label }} <span class="text-red-500">*</span></label>
+            {{ form.visit_date }}{% if form.visit_date.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.visit_date.errors.0 }}</p>{% endif %}
           </div>
-
-          {# Дата визита по #}
-          <div>
-            <label for="{{ form.visit_end_date.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              {{ form.visit_end_date.label }}
-            </label>
-            {{ form.visit_end_date }}
-            {% if form.visit_end_date.errors %}
-              <p class="mt-1.5 text-xs text-red-600 font-medium">{{ form.visit_end_date.errors.0 }}</p>
-            {% endif %}
-            <p class="mt-1 text-xs text-gray-500">{% trans "Оставьте пустым, если пропуск на 1 день" %}</p>
+          <div data-visit-dates>
+            <label for="{{ form.visit_end_date.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.visit_end_date.label }}</label>
+            {{ form.visit_end_date }}{% if form.visit_end_date.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.visit_end_date.errors.0 }}</p>{% endif %}
+            <p class="mt-1 text-xs text-gray-500">{% trans "Оставьте пустым, если пропуск на один день." %}</p>
           </div>
-
-          {# КПП #}
-          <div class="sm:col-span-2">
-            <label for="{{ form.entry_point.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              {{ form.entry_point.label }} <span class="text-red-500">*</span>
-            </label>
-            {{ form.entry_point }}
-            {% if form.entry_point.errors %}
-              <p class="mt-1.5 text-xs text-red-600 font-medium">{{ form.entry_point.errors.0 }}</p>
-            {% endif %}
+          <div class="sm:col-span-2" data-objects-field>
+            <label for="{{ form.visited_objects.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.visited_objects.label }} <span class="text-red-500">*</span></label>
+            {{ form.visited_objects }}{% if form.visited_objects.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.visited_objects.errors.0 }}</p>{% endif %}
           </div>
-
-          {# Транспорт #}
-          <div>
-            <label for="{{ form.car_model.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              {{ form.car_model.label }}
-            </label>
-            {{ form.car_model }}
-            {% if form.car_model.errors %}
-              <p class="mt-1.5 text-xs text-red-600 font-medium">{{ form.car_model.errors.0 }}</p>
-            {% endif %}
+          <div data-car-fields hidden>
+            <label for="{{ form.entry_point.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.entry_point.label }} <span class="text-red-500">*</span></label>
+            {{ form.entry_point }}{% if form.entry_point.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.entry_point.errors.0 }}</p>{% endif %}
           </div>
-
-          <div>
-            <label for="{{ form.car_number.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              {{ form.car_number.label }}
-            </label>
-            {{ form.car_number }}
-            {% if form.car_number.errors %}
-              <p class="mt-1.5 text-xs text-red-600 font-medium">{{ form.car_number.errors.0 }}</p>
-            {% endif %}
+          <div data-car-fields hidden>
+            <label for="{{ form.car_make.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.car_make.label }} <span class="text-red-500">*</span></label>
+            {{ form.car_make }}{% if form.car_make.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.car_make.errors.0 }}</p>{% endif %}
           </div>
-
-          {# Скан служебной записки #}
-          <div class="sm:col-span-2">
-            <label for="{{ form.official_note.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              {{ form.official_note.label }}
-            </label>
-            {{ form.official_note }}
-            {% if form.official_note.errors %}
-              <p class="mt-1.5 text-xs text-red-600 font-medium">{{ form.official_note.errors.0 }}</p>
-            {% endif %}
+          <div data-car-fields hidden>
+            <label for="{{ form.car_model.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.car_model.label }} <span class="text-red-500">*</span></label>
+            {{ form.car_model }}{% if form.car_model.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.car_model.errors.0 }}</p>{% endif %}
           </div>
-
+          <div data-car-fields hidden>
+            <label for="{{ form.car_number.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.car_number.label }} <span class="text-red-500">*</span></label>
+            {{ form.car_number }}{% if form.car_number.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.car_number.errors.0 }}</p>{% endif %}
+          </div>
+          <div class="sm:col-span-2" data-car-fields hidden>
+            <label for="{{ form.car_pass_reason.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.car_pass_reason.label }} <span class="text-red-500">*</span></label>
+            {{ form.car_pass_reason }}{% if form.car_pass_reason.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.car_pass_reason.errors.0 }}</p>{% endif %}
+          </div>
         </div>
 
-        {# ================= СПИСОК ПОСЕТИТЕЛЕЙ ================= #}
-        <div class="pt-6 border-t border-gray-200">
-          <h2 class="text-lg font-bold text-gray-900 mb-2">
-            {% trans "Список посетителей" %}
-          </h2>
-          <p class="text-xs text-gray-500 mb-4">
-            {% trans "Укажите паспортные данные гостей для передачи в бюро пропусков ДВФУ. Данные защищены и удаляются через 30 дней." %}
-          </p>
+        <section class="pt-6 border-t border-gray-200" data-visitor-section>
+          <h2 class="text-lg font-bold text-gray-900 mb-2">{% trans "Посетители" %}</h2>
+          <p class="text-xs text-gray-500 mb-4">{% trans "Для индивидуальных пропусков добавьте до 15 человек. Для типа «Списки на проход» укажите даты в Excel-файле и приложите его по образцу." %}</p>
+          <div class="mb-5" data-visitor-excel data-has-errors="{% if form.visitor_list.errors %}true{% else %}false{% endif %}" hidden>
+            <label for="{{ form.visitor_list.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.visitor_list.label }} <span class="text-red-500">*</span></label>
+            {{ form.visitor_list }}{% if form.visitor_list.errors %}<p class="mt-1.5 text-xs text-red-600">{{ form.visitor_list.errors.0 }}</p>{% endif %}
+            <p class="mt-1.5 text-xs text-gray-500">{% trans "Допустимы файлы Excel .xls и .xlsx размером до 3 МБ." %}</p>
+            <a href="{% static 'files/pass-list-example.xlsx' %}" download="ШСО пропуска - пример.xlsx" class="mt-2 inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800">{% trans "Скачать образец списка на проход" %} ↓</a>
+          </div>
 
           {{ visitor_formset.management_form }}
-
-          {% if visitor_formset.non_form_errors %}
-            <div class="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 mb-4">
-              {{ visitor_formset.non_form_errors }}
-            </div>
-          {% endif %}
-
-          <div data-visitor-list class="space-y-4">
-            {% for v_form in visitor_formset %}
-              {% include "requests/pass_visitor_fields.html" %}
-            {% endfor %}
+          {% if visitor_formset.non_form_errors %}<div class="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 mb-4">{{ visitor_formset.non_form_errors }}</div>{% endif %}
+          <div class="space-y-4" data-visitor-list>
+            {% for v_form in visitor_formset %}{% include "requests/pass_visitor_fields.html" %}{% endfor %}
           </div>
-          <template id="empty-visitor-template">
-            {% include "requests/pass_visitor_fields.html" with v_form=visitor_formset.empty_form %}
-          </template>
-          <button type="button" id="add-visitor-btn" hidden class="btn btn-outline mt-3">
-            {% trans "Добавить посетителя" %}
-          </button>
-        </div>
+          <template id="empty-visitor-template">{% include "requests/pass_visitor_fields.html" with v_form=visitor_formset.empty_form %}</template>
+          <button type="button" id="add-visitor-btn" class="btn btn-outline mt-3">{% trans "Добавить посетителя" %}</button>
+          <p class="mt-2 text-xs text-gray-500">{% trans "Максимум — 15 человек." %}</p>
+        </section>
 
-        {# Согласие 152-ФЗ #}
         <div class="pt-4 border-t border-gray-100">
-          <label class="flex items-start gap-2.5 cursor-pointer">
-            {{ form.data_consent }}
-            <span class="text-xs text-gray-700 leading-snug">
-              {{ form.data_consent.label }} <span class="text-red-500">*</span>
-            </span>
-          </label>
-          {% if form.data_consent.errors %}
-            <p class="mt-1 text-xs text-red-600 font-medium">{{ form.data_consent.errors.0 }}</p>
-          {% endif %}
+          <label class="flex items-start gap-2.5 cursor-pointer">{{ form.data_consent }}<span class="text-xs text-gray-700 leading-snug">{{ form.data_consent.label }} <span class="text-red-500">*</span></span></label>
+          {% if form.data_consent.errors %}<p class="mt-1 text-xs text-red-600">{{ form.data_consent.errors.0 }}</p>{% endif %}
         </div>
-
         <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-          <a href="{% url 'requests:dashboard' %}"
-             class="px-5 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
-            {% trans "Отмена" %}
-          </a>
-          <button type="submit"
-                  class="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors shadow-sm">
-            {% trans "Подать заявку на пропуск" %}
-          </button>
+          <a href="{% url 'requests:dashboard' %}" class="px-5 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">{% trans "Отмена" %}</a>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold shadow-sm">{% trans "Подать заявку на пропуск" %}</button>
         </div>
-
       </form>
     </div>
-
   </div>
 </div>
 {% endblock %}

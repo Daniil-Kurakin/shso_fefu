@@ -1,6 +1,6 @@
 # shso_fefu — сайт Штаба студенческих отрядов ДВФУ
 
-Python 3.12 · Django 5.2 LTS · PostgreSQL 16 · Redis · Django-Q2 · HTMX/Alpine.js/Tailwind (подключаются в части 2).
+Python 3.12 · Django 5.2 LTS · PostgreSQL 16 и Redis для локальной разработки · MySQL для ISPmanager · Django-Q2 · TypeScript/Tailwind.
 Документы проекта: ТЗ v1.0 и план работ (в корне не хранятся, лежат у заказчика).
 
 ## Что нужно на Windows
@@ -19,13 +19,18 @@ Python и Node на Windows ставить не нужно: всё работа�
 git clone https://github.com/Daniil-Kurakin/shso_fefu.git
 cd shso_fefu
 copy .env.example .env
-docker compose build
-docker compose run --rm web uv lock                              # создаст uv.lock, закоммитьте его
-docker compose run --rm web python manage.py makemigrations accounts   # первая миграция, закоммитьте её
-docker compose up
+docker compose up --build
 ```
 
-Сайт: http://localhost:8000 (перенаправит на `/ru/`), проверка живости: http://localhost:8000/healthz
+Миграции применяются при запуске. Сайт: http://localhost:8000 (перенаправит на `/ru/`), проверка живости: http://localhost:8000/healthz.
+
+Чтобы наполнить чистую локальную базу опубликованным публичным содержимым, выполните после запуска:
+
+```powershell
+docker compose exec web python manage.py loaddata apps/core/fixtures/published_content.json
+```
+
+В снимок входят 19 отрядов, направления, открытые вакансии, события, опубликованные статьи, FAQ и глоссарий. Профили, состав отрядов, личные контакты, заявки и загруженные пользователями файлы не включены.
 
 Создать владельца (суперпользователя):
 
@@ -54,13 +59,14 @@ docker compose exec web python manage.py createsuperuser
 
 ```
 config/            настройки (base / dev / test / prod), urls, wsgi/asgi
-apps/core          главная, healthz, общие компоненты
-apps/accounts      пользователи и системные роли
-apps/squads        отряды, членство, переходы        (заготовка)
-apps/news          новости                            (заготовка)
-apps/vacancies     вакансии и отклики                 (заготовка)
-apps/requests      заявки на помещения и пропуска     (заготовка)
-apps/content       цитаты, контакты, настройки сайта  (заготовка)
+apps/core          главная, расписания и общие компоненты
+apps/accounts      пользователи, профили и системные роли
+apps/squads        отряды, членство и переходы
+apps/news          публикации и новостные карточки
+apps/vacancies     вакансии и отклики
+apps/events        календарь и карточки событий
+apps/requests      заявки на помещения и пропуска
+apps/content       статьи, FAQ, глоссарий и страницы сайта
 templates/         общие шаблоны
 static/            статика проекта
 ```
@@ -72,6 +78,8 @@ static/            статика проекта
 - Любое изменение моделей сопровождается миграцией. Права доступа и процессы согласования не сливаются без автотестов.
 - Реальные персональные данные в разработке не используются.
 - Секреты только в `.env` (он в `.gitignore`) или переменных окружения сервера.
+
+Локальная разработка использует PostgreSQL и Redis из Docker Compose. На ISPmanager приложение запускается через Passenger с MySQL; настройка описана в `DEPLOY-ISPMANAGER.md`. Не переносите в GitHub базу, `.env`, резервные копии или каталог `media/`.
 
 Рекомендуемые настройки GitHub: Settings → Branches → защитить `main` (требовать PR и прохождение проверок `lint` и `test`).
 ## Сборка интерфейса

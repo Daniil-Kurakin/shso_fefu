@@ -43,6 +43,7 @@ class VacancyForm(forms.ModelForm):
                     "placeholder": _(
                         "Подробно опишите условия, задачи отряда и что ждёт кандидата..."
                     ),
+                    "data-rich-text": "true",
                 }
             ),
             "requirements": forms.Textarea(
@@ -52,6 +53,7 @@ class VacancyForm(forms.ModelForm):
                     "placeholder": _(
                         "Возраст 18+, студенческий статус, готовность к обучению и т.д."
                     ),
+                    "data-rich-text": "true",
                 }
             ),
             "salary": forms.TextInput(

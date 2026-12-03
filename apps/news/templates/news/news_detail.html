@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n richtext %}
+{% load i18n static richtext %}
 
 {% block title %}{{ news.title }} — {% trans "ШСО ДВФУ" %}{% endblock %}
 {% block meta_description %}{{ news.lead|default:news.content|striptags|truncatewords:30 }}{% endblock %}

@@ -88,17 +88,27 @@ TEMPLATES = [
     },
 ]
 
+DB_ENGINE = env("DJANGO_DB_ENGINE", "postgresql")
+if DB_ENGINE not in {"postgresql", "mysql"}:
+    raise ImproperlyConfigured("DJANGO_DB_ENGINE must be postgresql or mysql")
+DB_PREFIX = "MYSQL" if DB_ENGINE == "mysql" else "POSTGRES"
+
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("POSTGRES_DB", "shso"),
-        "USER": env("POSTGRES_USER", "shso"),
-        "PASSWORD": env("POSTGRES_PASSWORD", required=True),
-        "HOST": env("POSTGRES_HOST", "localhost"),
-        "PORT": env("POSTGRES_PORT", "5432"),
+        "ENGINE": f"django.db.backends.{DB_ENGINE}",
+        "NAME": env(f"{DB_PREFIX}_DB", "shso"),
+        "USER": env(f"{DB_PREFIX}_USER", "shso"),
+        "PASSWORD": env(f"{DB_PREFIX}_PASSWORD", required=True),
+        "HOST": env(f"{DB_PREFIX}_HOST", "localhost"),
+        "PORT": env(f"{DB_PREFIX}_PORT", "3306" if DB_ENGINE == "mysql" else "5432"),
         "CONN_MAX_AGE": 60,
     }
 }
+if DB_ENGINE == "mysql":
+    DATABASES["default"]["OPTIONS"] = {
+        "charset": "utf8mb4",
+        "init_command": "SET sql_mode = 'STRICT_TRANS_TABLES'",
+    }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Кэш и ограничение частоты запросов: Redis, а без него локальная память (тесты, быстрый старт)
@@ -193,7 +203,9 @@ EMAIL_HOST = env("EMAIL_HOST")
 EMAIL_PORT = env_int("EMAIL_PORT", 587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
-EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", not EMAIL_USE_SSL)
+EMAIL_TIMEOUT = env_int("EMAIL_TIMEOUT", 12)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "noreply@localhost")
 
 LOGGING = {

@@ -70,38 +70,23 @@
           </div>
         </div>
 
-        {# Дата и время #}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {# Даты и время по каждому дню #}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label for="{{ form.event_date.id_for_label }}" class="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">
-              {% trans "Дата проведения" %} *
-            </label>
-            {{ form.event_date }}
-            {% if form.event_date.errors %}
-              <p class="mt-1 text-xs text-red-600">{{ form.event_date.errors.0 }}</p>
-            {% endif %}
+            <label for="{{ form.event_date.id_for_label }}" class="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">{% trans "Дата начала" %} *</label>
+            {{ form.event_date }}{% if form.event_date.errors %}<p class="mt-1 text-xs text-red-600">{{ form.event_date.errors.0 }}</p>{% endif %}
           </div>
-
           <div>
-            <label for="{{ form.start_time.id_for_label }}" class="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">
-              {% trans "Время начала" %}
-            </label>
-            {{ form.start_time }}
-            {% if form.start_time.errors %}
-              <p class="mt-1 text-xs text-red-600">{{ form.start_time.errors.0 }}</p>
-            {% endif %}
-          </div>
-
-          <div>
-            <label for="{{ form.end_time.id_for_label }}" class="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">
-              {% trans "Время окончания" %}
-            </label>
-            {{ form.end_time }}
-            {% if form.end_time.errors %}
-              <p class="mt-1 text-xs text-red-600">{{ form.end_time.errors.0 }}</p>
-            {% endif %}
+            <label for="{{ form.event_end_date.id_for_label }}" class="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">{% trans "Дата окончания" %}</label>
+            {{ form.event_end_date }}<p class="mt-1 text-[11px] text-gray-500">{% trans "Оставьте пустым для однодневного мероприятия." %}</p>{% if form.event_end_date.errors %}<p class="mt-1 text-xs text-red-600">{{ form.event_end_date.errors.0 }}</p>{% endif %}
           </div>
         </div>
+        {{ form.start_time }}{{ form.end_time }}{{ form.daily_times }}
+        <section class="space-y-3" data-daily-schedule="event" data-start="{{ form.event_date.id_for_label }}" data-end="{{ form.event_end_date.id_for_label }}" data-legacy-start="{{ form.start_time.id_for_label }}" data-legacy-end="{{ form.end_time.id_for_label }}" aria-live="polite">
+          <div><h3 class="text-sm font-bold text-gray-800">{% trans "Время по дням" %}</h3>
+            <p class="text-xs text-gray-500">{% trans "Поля времени появятся для каждой выбранной даты." %}</p></div>
+          <div data-daily-rows class="space-y-3"></div>
+        </section>
 
         {# Локация #}
         <div>

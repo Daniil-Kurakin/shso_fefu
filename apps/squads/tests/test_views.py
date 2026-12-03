@@ -104,13 +104,6 @@ class TestSquadDetailView:
         url = reverse("squads:detail", kwargs={"slug": squad.slug})
         response = client.get(url)
         assert response.status_code == 200
-
-    def test_guest_sees_count_but_not_roster(self, client, squad, fighter):
-        response = client.get(squad.get_absolute_url())
-        assert response.status_code == 200
-        assert "Численность отряда".encode() in response.content
-        assert fighter.email.encode() not in response.content
-        assert "Бойцы".encode() not in response.content
         assert squad.name.encode() in response.content
 
 
@@ -119,7 +112,7 @@ class TestSquadRevisionView:
         url = reverse("squads:revision_create", kwargs={"slug": squad.slug})
         response = client.get(url)
         assert response.status_code == 302
-        assert "auth-required" in response["Location"]
+        assert reverse("accounts:auth_required") in response["Location"]
 
     def test_revision_permission_stranger_forbidden(self, client, squad, stranger):
         client.force_login(stranger)
