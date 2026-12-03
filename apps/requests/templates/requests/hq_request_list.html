@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n static  richtext %}
 
 {% block title %}{% trans "Запросы от штаба" %} — {% trans "ШСО ДВФУ" %}{% endblock %}
 
@@ -32,9 +32,10 @@
       {% endif %}
     </div>
 
+    <div id="hq-filter-content">
     {# Фильтры и поиск #}
     <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-8">
-      <form method="get" class="flex flex-col gap-4">
+      <form method="get" data-async-filter class="flex flex-col gap-4">
         {# Поисковая строка и фильтр статуса #}
         <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           <div class="relative flex-1">
@@ -72,12 +73,12 @@
         <div class="flex flex-wrap gap-2 pt-2 border-t border-gray-100 items-center">
           <span class="text-xs text-gray-500 font-semibold mr-1">{% trans "Уровень:" %}</span>
           <a href="{% url 'requests:hq_list' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}"
-             class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors {% if not selected_level %}bg-blue-700 text-white shadow-xs{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+             data-async-filter-link class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors {% if not selected_level %}bg-blue-700 text-white shadow-xs{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
             {% trans "Все уровни" %}
           </a>
           {% for val, label in levels %}
             <a href="{% url 'requests:hq_list' %}?level={{ val }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}"
-               class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors {% if selected_level == val %}bg-blue-700 text-white shadow-xs{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+               data-async-filter-link class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors {% if selected_level == val %}bg-blue-700 text-white shadow-xs{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
               {{ label }}
             </a>
           {% endfor %}
@@ -91,7 +92,7 @@
         {% for req in hq_requests %}
           <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col hover:shadow-md transition duration-200">
             {# Изображение или графическая плашка #}
-            <div class="relative h-48 bg-gradient-to-tr from-blue-900 to-indigo-700 overflow-hidden">
+            <div class="relative aspect-video bg-gradient-to-tr from-blue-900 to-indigo-700 overflow-hidden">
               {% if req.image %}
                 <img src="{{ req.image.url }}"
                      alt="{{ req.title }}"
@@ -144,7 +145,7 @@
 
                 {# Краткое описание #}
                 <p class="mt-2 text-xs text-gray-600 line-clamp-3 leading-relaxed">
-                  {{ req.description }}
+                  {{ req.description|rich_text }}
                 </p>
               </div>
 
@@ -153,7 +154,7 @@
                 <div class="flex items-center justify-between text-xs text-gray-600">
                   <span class="flex items-center gap-1.5">
                     <span>📅</span>
-                    <span>{{ req.event_date|date:"d.m.Y" }}{% if req.event_time %} {{ req.event_time|time:"H:i" }}{% endif %}</span>
+                    <span>{{ req.event_date|date:"d.m.Y" }}{% if req.event_end_date and req.event_end_date != req.event_date %}–{{ req.event_end_date|date:"d.m.Y" }}{% endif %}{% if req.event_time %} {{ req.event_time|time:"H:i" }}{% endif %}</span>
                   </span>
                   <span class="flex items-center gap-1.5 font-bold text-blue-700">
                     <span>👥</span>
@@ -231,6 +232,7 @@
         {% endif %}
       </div>
     {% endif %}
+    </div>
 
   </div>
 </div>

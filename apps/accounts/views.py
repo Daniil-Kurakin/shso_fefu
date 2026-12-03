@@ -6,6 +6,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import PermissionDenied
 from django.core.mail import send_mail
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect, render
@@ -17,7 +18,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.translation import gettext_lazy as _
 from django.views import View
-from django.views.generic import FormView, TemplateView
+from django.views.generic import DetailView, FormView, TemplateView
 from django.views.generic.edit import CreateView, DeleteView, UpdateView
 
 from apps.core.ratelimit import get_client_ip, rate_limit
@@ -250,6 +251,22 @@ class ProfileView(LoginRequiredMixin, TemplateView):
             return redirect("accounts:profile")
         context = self.get_context_data(form=form)
         return self.render_to_response(context)
+
+
+class UserProfileView(LoginRequiredMixin, DetailView):
+    model = User
+    template_name = "accounts/user_profile.html"
+    context_object_name = "profile_user"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not request.user.email_verified:
+            raise PermissionDenied(
+                _("Просматривать профили могут только подтверждённые пользователи.")
+            )
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        return User.objects.filter(is_active=True, email_verified=True)
 
 
 class ProfileSettingsView(LoginRequiredMixin, UpdateView):

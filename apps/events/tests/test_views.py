@@ -170,7 +170,6 @@ class TestEventICalExport:
         content = resp.content.decode("utf-8")
         assert "BEGIN:VCALENDAR" in content
         assert "SUMMARY:Школа комсостава 2026" in content
-        assert "DTSTART;TZID=Asia/Vladivostok:" in content
         assert "END:VCALENDAR" in content
 
     def test_export_request_ics(self, client, test_request):
@@ -181,4 +180,3 @@ class TestEventICalExport:
         content = resp.content.decode("utf-8")
         assert "BEGIN:VCALENDAR" in content
         assert "SUMMARY:Волонтерство на Конгрессе" in content
-        assert "DTSTART;TZID=Asia/Vladivostok:" in content

@@ -11,7 +11,7 @@
     <nav class="flex items-center gap-2 text-xs text-gray-500 mb-6" aria-label="Breadcrumb">
       <a href="{% url 'core:home' %}" class="hover:text-blue-700 transition-colors">{% trans "Главная" %}</a>
       <span>/</span>
-      <a href="{% url 'requests:dashboard' %}" class="hover:text-blue-700 transition-colors">{% trans "Мои заявки" %}</a>
+      <a href="{% if user.is_squad_command_staff %}{% url 'requests:moderation' %}?tab=passes{% else %}{% url 'requests:dashboard' %}{% endif %}" class="hover:text-blue-700 transition-colors">{% if user.is_squad_command_staff %}{% trans "Заявки на пропуска" %}{% else %}{% trans "Мои заявки" %}{% endif %}</a>
       <span>/</span>
       <span class="text-gray-900 font-medium truncate">{{ pass_request.title }}</span>
     </nav>
@@ -48,7 +48,7 @@
           </h1>
         </div>
 
-        {% if pass_request.status == "submitted" or pass_request.status == "approved" %}
+        {% if can_cancel and pass_request.status == "submitted" or can_cancel and pass_request.status == "approved" %}
           <form method="post" action="{% url 'requests:pass_cancel' pass_request.pk %}"
                 data-confirm-submit="{% trans "Вы точно хотите отменить заявку на пропуск?" %}">
             {% csrf_token %}
@@ -65,19 +65,19 @@
         <div class="p-4 bg-gray-50 rounded-xl">
           <div class="text-xs text-gray-500 font-medium">{% trans "Дата и период визита" %}</div>
           <div class="text-sm font-bold text-gray-900 mt-1">
-            {{ pass_request.visit_date|date:"d E Y" }}
+            {% if pass_request.visit_date %}{{ pass_request.visit_date|date:"d E Y" }}{% elif pass_request.pass_type == "group" %}{% trans "Указана в Excel-списке" %}{% else %}—{% endif %}
             {% if pass_request.visit_end_date and pass_request.visit_end_date != pass_request.visit_date %}
               – {{ pass_request.visit_end_date|date:"d E Y" }}
             {% endif %}
           </div>
         </div>
 
-        <div class="p-4 bg-gray-50 rounded-xl">
-          <div class="text-xs text-gray-500 font-medium">{% trans "КПП кампуса" %}</div>
-          <div class="text-sm font-bold text-gray-900 mt-1">
-            {{ pass_request.entry_point }}
+        {% if pass_request.pass_type == "vehicle" %}
+          <div class="p-4 bg-gray-50 rounded-xl">
+            <div class="text-xs text-gray-500 font-medium">{% trans "КПП" %}</div>
+            <div class="text-sm font-bold text-gray-900 mt-1">{{ pass_request.entry_point }}</div>
           </div>
-        </div>
+        {% endif %}
 
         <div class="p-4 bg-gray-50 rounded-xl">
           <div class="text-xs text-gray-500 font-medium">{% trans "Заявитель" %}</div>
@@ -89,16 +89,24 @@
           </div>
         </div>
 
-        <div class="p-4 bg-gray-50 rounded-xl">
-          <div class="text-xs text-gray-500 font-medium">{% trans "Автотранспорт" %}</div>
-          <div class="text-sm font-bold text-gray-900 mt-1">
-            {% if pass_request.car_number %}
-              {{ pass_request.car_model|default:"" }} ({{ pass_request.car_number }})
-            {% else %}
-              {% trans "Пеший проход (без авто)" %}
-            {% endif %}
+        {% if pass_request.visited_objects %}
+          <div class="p-4 bg-gray-50 rounded-xl">
+            <div class="text-xs text-gray-500 font-medium">{% trans "Объекты для посещения" %}</div>
+            <div class="text-sm font-bold text-gray-900 mt-1">{{ pass_request.visited_objects }}</div>
           </div>
-        </div>
+        {% elif pass_request.pass_type == "group" %}
+          <div class="p-4 bg-gray-50 rounded-xl">
+            <div class="text-xs text-gray-500 font-medium">{% trans "Объекты для посещения" %}</div>
+            <div class="text-sm font-bold text-gray-900 mt-1">{% trans "Указаны в Excel-списке" %}</div>
+          </div>
+        {% endif %}
+        {% if pass_request.pass_type == "vehicle" %}
+          <div class="p-4 bg-gray-50 rounded-xl">
+            <div class="text-xs text-gray-500 font-medium">{% trans "Автомобиль" %}</div>
+            <div class="text-sm font-bold text-gray-900 mt-1">{% if pass_request.car_make %}{{ pass_request.car_make }} {{ pass_request.car_model }}{% else %}{{ pass_request.car_model }}{% endif %} ({{ pass_request.car_number }})</div>
+            <p class="text-sm text-gray-700 mt-2">{{ pass_request.car_pass_reason }}</p>
+          </div>
+        {% endif %}
       </div>
 
       {% if pass_request.moderator_comment %}
@@ -116,8 +124,14 @@
       {# Список посетителей #}
       <div class="mb-6">
         <h2 class="text-base font-bold text-gray-900 mb-3">
-          {% trans "Список персон на пропуск" %} ({{ visitors.count }})
+          {% trans "Список персон на пропуск" %}{% if not pass_request.visitor_list %} ({{ visitors.count }}){% endif %}
         </h2>
+
+        {% if pass_request.visitor_list %}
+          <a href="{% url 'requests:pass_visitor_list' pass_request.pk %}" class="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+            {% trans "Скачать Excel-список посетителей" %} ↓
+          </a>
+        {% endif %}
 
         {% if visitors %}
           <div class="overflow-x-auto border border-gray-200 rounded-xl">
@@ -126,9 +140,6 @@
                 <tr>
                   <th class="px-4 py-3">#</th>
                   <th class="px-4 py-3">{% trans "ФИО" %}</th>
-                  <th class="px-4 py-3">{% trans "Документ" %}</th>
-                  <th class="px-4 py-3">{% trans "Данные документа" %}</th>
-                  <th class="px-4 py-3">{% trans "Организация / Вуз" %}</th>
                   <th class="px-4 py-3">{% trans "Телефон" %}</th>
                 </tr>
               </thead>
@@ -137,20 +148,15 @@
                   <tr class="hover:bg-gray-50">
                     <td class="px-4 py-3 text-gray-400">{{ forloop.counter }}</td>
                     <td class="px-4 py-3 font-semibold text-gray-900">{{ v.full_name }}</td>
-                    <td class="px-4 py-3">{{ v.get_document_type_display }}</td>
-                    <td class="px-4 py-3 font-mono text-xs">
-                      {% if pass_request.is_data_purged %}
-                        <span class="text-gray-400">*** Очищено ***</span>
-                      {% else %}
-                        {{ v.document_data }}
-                      {% endif %}
-                    </td>
-                    <td class="px-4 py-3">{{ v.organization|default:"—" }}</td>
                     <td class="px-4 py-3">{{ v.phone|default:"—" }}</td>
                   </tr>
                 {% endfor %}
               </tbody>
             </table>
+          </div>
+        {% elif pass_request.visitor_list %}
+          <div class="p-4 bg-gray-50 rounded-xl text-xs text-gray-500 text-center">
+            {% trans "Список посетителей приложен отдельным Excel-файлом." %}
           </div>
         {% else %}
           <div class="p-4 bg-gray-50 rounded-xl text-xs text-gray-500 text-center">
@@ -173,8 +179,8 @@
 
       <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
         <div>{% trans "Подано:" %} {{ pass_request.created_at|date:"d.m.Y H:i" }}</div>
-        <a href="{% url 'requests:dashboard' %}" class="text-blue-700 hover:underline font-medium">
-          ← {% trans "Назад к списку заявок" %}
+        <a href="{% if user.is_squad_command_staff %}{% url 'requests:moderation' %}?tab=passes{% else %}{% url 'requests:dashboard' %}{% endif %}" class="text-blue-700 hover:underline font-medium">
+          ← {% if user.is_squad_command_staff %}{% trans "Назад ко всем заявкам" %}{% else %}{% trans "Назад к списку заявок" %}{% endif %}
         </a>
       </div>
     </div>

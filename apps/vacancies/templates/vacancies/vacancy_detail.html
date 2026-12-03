@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n richtext %}
 
 {% block title %}{{ vacancy.title }} — {% trans "Вакансии ШСО ДВФУ" %}{% endblock %}
 
@@ -115,7 +115,7 @@
         <div class="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm">
           <h2 class="text-lg font-bold text-gray-900 mb-4">{% trans "Описание вакансии / набора" %}</h2>
           <div class="text-gray-700 text-sm leading-relaxed whitespace-pre-line">
-            {{ vacancy.description }}
+            {{ vacancy.description|rich_text }}
           </div>
         </div>
 
@@ -124,7 +124,7 @@
           <div class="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm">
             <h2 class="text-lg font-bold text-gray-900 mb-4">{% trans "Требования к кандидатам" %}</h2>
             <div class="text-gray-700 text-sm leading-relaxed whitespace-pre-line">
-              {{ vacancy.requirements }}
+              {{ vacancy.requirements|rich_text }}
             </div>
           </div>
         {% endif %}
@@ -271,7 +271,7 @@
                 <form method="post" action="{% url 'vacancies:application_decision' application.pk %}">{% csrf_token %}<input type="hidden" name="status" value="rejected"><button class="btn btn-outline">Отказать</button></form>
               {% endif %}
               {% if application.status == 'accepted' and application.user and vacancy.squad %}
-                <a href="{% url 'squads:member_add' vacancy.squad.slug %}" class="btn btn-outline">Добавить в отряд</a>
+                <a href="{% url 'squads:member_add' vacancy.squad.pk %}" class="btn btn-outline">Добавить в отряд</a>
               {% endif %}
             </div>
           </div>

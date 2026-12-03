@@ -42,6 +42,7 @@ function initPasswordToggles() {
 function initImagePreviews() {
   document.querySelectorAll('input[type="file"][data-preview-target]').forEach((input) => {
     input.addEventListener('change', () => {
+      if (['avatar', 'photo', 'logo', 'cover', 'image'].includes(input.name.split('-').pop())) return;
       const targetSelector = input.getAttribute('data-preview-target');
       const preview = document.querySelector(targetSelector);
       if (!preview || !input.files || !input.files[0]) return;

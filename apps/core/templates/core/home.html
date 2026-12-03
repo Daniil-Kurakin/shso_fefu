@@ -14,9 +14,9 @@
          class="absolute -right-16 -bottom-16 w-96 h-96 opacity-10 pointer-events-none select-none hidden lg:block"
          aria-hidden="true">
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-16">
-      <div class="max-w-4xl">
+      <div class="w-full">
         {# Элемент с логотипом и "Студенческие отряды ДВФУ" (занимает чуть больше 50% ширины окна) #}
-        <div class="w-full md:w-[54vw] max-w-4xl mb-6 lg:mb-4">
+        <div class="w-full mb-6 lg:mb-4">
           <div class="inline-flex items-center gap-3.5 sm:gap-4 px-6 py-3.5 sm:px-8 sm:py-4 rounded-full bg-white/15 backdrop-blur-md border border-white/25 shadow-lg w-full">
             <img src="{% static 'images/brand/logo_icon_white.svg' %}"
                  alt=""
@@ -28,7 +28,7 @@
         </div>
 
         {# Увеличенный заголовок шрифтом Coolvetica Crammed #}
-        <h1 class="home-hero-title font-extrabold leading-tight mb-6 lg:mb-4 font-heading tracking-wide">
+        <h1 class="home-hero-title font-extrabold leading-tight mb-6 lg:mb-4 font-home-display">
           {% trans "Штаб студенческих отрядов" %}
           <span class="block text-sky-200">{% trans "ДВФУ" %}</span>
         </h1>
@@ -214,7 +214,7 @@
   <section class="bg-gradient-to-r from-[#00257D] via-[#0055B8] to-[#0078F2] text-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col sm:flex-row items-center justify-between gap-8">
       <div>
-        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 font-heading tracking-wide">{% trans "Готов вступить?" %}</h2>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 font-heading">{% trans "Готов вступить?" %}</h2>
         <p class="text-blue-100">{% trans "Оставь заявку — комсостав подходящего отряда свяжется с тобой." %}</p>
       </div>
       <a href="{% url 'vacancies:list' %}"

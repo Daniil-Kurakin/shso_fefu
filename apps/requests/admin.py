@@ -139,6 +139,10 @@ class PassRequestAdmin(admin.ModelAdmin):
         "user__email",
         "user__full_name",
         "car_number",
+        "car_make",
+        "car_model",
+        "visited_objects",
+        "car_pass_reason",
         "entry_point",
         "moderator_comment",
     )
@@ -154,6 +158,8 @@ class PassRequestAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Даты визита"))
     def visit_interval(self, obj):
+        if not obj.visit_date:
+            return _("Указана в Excel-списке") if obj.pass_type == PassRequest.PassType.GROUP else "—"
         if obj.visit_end_date and obj.visit_end_date != obj.visit_date:
             return (
                 f"{obj.visit_date.strftime('%d.%m.%Y')} – {obj.visit_end_date.strftime('%d.%m.%Y')}"
@@ -162,7 +168,7 @@ class PassRequestAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Гостей"))
     def visitors_count_display(self, obj):
-        return obj.visitors.count()
+        return _("Excel-файл") if obj.visitor_list else obj.visitors.count()
 
     @admin.action(description=_("Выгрузить список в Excel/CSV для бюро пропусков"))
     def export_pass_list_csv(self, request, queryset):
@@ -179,8 +185,11 @@ class PassRequestAdmin(admin.ModelAdmin):
                 "Дата с",
                 "Дата по",
                 "КПП",
-                "Автомобиль",
+                "Объекты для посещения",
+                "Марка автомобиля",
+                "Модель автомобиля",
                 "Госномер",
+                "Обоснование пропуска автомобиля",
                 "ФИО посетителя",
                 "Тип документа",
                 "Серия и номер документа",
@@ -192,7 +201,6 @@ class PassRequestAdmin(admin.ModelAdmin):
         )
 
         for pr in queryset.prefetch_related("visitors").select_related("user", "squad"):
-            car_info = pr.car_model or "—"
             car_num = pr.car_number or "—"
             end_d = pr.visit_end_date.strftime("%d.%m.%Y") if pr.visit_end_date else "—"
             squad_name = pr.squad.name if pr.squad else "—"
@@ -202,11 +210,14 @@ class PassRequestAdmin(admin.ModelAdmin):
                     [
                         pr.pk,
                         pr.title,
-                        pr.visit_date.strftime("%d.%m.%Y"),
+                        pr.visit_date.strftime("%d.%m.%Y") if pr.visit_date else "В Excel-списке",
                         end_d,
                         pr.entry_point,
-                        car_info,
+                        pr.visited_objects,
+                        pr.car_make,
+                        pr.car_model,
                         car_num,
+                        pr.car_pass_reason,
                         v.full_name,
                         v.get_document_type_display(),
                         v.document_data,

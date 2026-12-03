@@ -17,6 +17,7 @@ urlpatterns = [
     path("resend-activation/", views.ResendActivationView.as_view(), name="resend_activation"),
     # Личный кабинет (витрина профиля)
     path("profile/", views.ProfileView.as_view(), name="profile"),
+    path("profile/<int:pk>/", views.UserProfileView.as_view(), name="user_profile"),
     # Настройки и редактирование профиля (отдельная страница)
     path("profile/settings/", views.ProfileSettingsView.as_view(), name="settings"),
     path("profile/edit/", views.ProfileSettingsView.as_view(), name="profile_edit"),

@@ -15,6 +15,7 @@ from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, TemplateView, UpdateView
 
 from apps.accounts.models import Role
+from apps.core.daily_schedule import day_time, schedule_for_display
 from apps.requests.models import HQRequest
 
 from .forms import EventForm
@@ -65,6 +66,8 @@ def serialize_event(evt: Event) -> dict:
         "badge_text": evt.get_category_display(),
         "organizer": evt.organizer,
         "event_date": evt.event_date,
+        "event_end_date": evt.event_end_date or evt.event_date,
+        "daily_times": evt.daily_times or {},
         "start_time": evt.start_time,
         "end_time": evt.end_time,
         "location": evt.location,
@@ -88,6 +91,8 @@ def serialize_request(req: HQRequest) -> dict:
         "badge_text": f"📢 {req.get_level_display()}",
         "organizer": req.customer,
         "event_date": req.event_date,
+        "event_end_date": req.event_end_date or req.event_date,
+        "daily_times": req.daily_times or {},
         "start_time": req.event_time,
         "end_time": None,
         "location": req.location,
@@ -144,9 +149,15 @@ class CalendarView(TemplateView):
             view_mode = "month"
 
         # Загрузка событий календаря за выбранный месяц
-        events_qs = Event.objects.filter(event_date__year=year, event_date__month=month)
+        month_start = datetime(year, month, 1).date()
+        month_end = datetime(year, month, calendar.monthrange(year, month)[1]).date()
+        events_qs = Event.objects.filter(event_date__lte=month_end).filter(
+            models.Q(event_end_date__gte=month_start) | models.Q(event_end_date__isnull=True, event_date__gte=month_start)
+        )
         # Загрузка штабных запросов за выбранный месяц (автоматическое попадание)
-        requests_qs = HQRequest.objects.filter(event_date__year=year, event_date__month=month)
+        requests_qs = HQRequest.objects.filter(event_date__lte=month_end).filter(
+            models.Q(event_end_date__gte=month_start) | models.Q(event_end_date__isnull=True, event_date__gte=month_start)
+        )
 
         if search_query:
             events_qs = events_qs.filter(
@@ -180,7 +191,30 @@ class CalendarView(TemplateView):
         # Группировка элементов по датам (для сетки и списка)
         items_by_date = defaultdict(list)
         for item in items:
-            items_by_date[item["event_date"]].append(item)
+            day = max(item["event_date"], month_start)
+            final_day = min(item["event_end_date"], month_end)
+            while day <= final_day:
+                day_item = item.copy()
+                daily = item["daily_times"].get(day.isoformat(), {})
+                is_first_day = day == item["event_date"]
+                if item["is_request"]:
+                    day_item["start_time"] = (
+                        day_time(daily.get("start", daily.get("time")))
+                        if "start" in daily or "time" in daily
+                        else (item["start_time"] if is_first_day else None)
+                    )
+                    day_item["end_time"] = day_time(daily["end"]) if "end" in daily else None
+                else:
+                    day_item["start_time"] = (
+                        day_time(daily["start"]) if "start" in daily
+                        else (item["start_time"] if is_first_day else None)
+                    )
+                    day_item["end_time"] = (
+                        day_time(daily["end"]) if "end" in daily
+                        else (item["end_time"] if is_first_day else None)
+                    )
+                items_by_date[day].append(day_item)
+                day += timedelta(days=1)
 
         # Построение календарной сетки (Пн-Вс)
         cal = calendar.Calendar(firstweekday=0)
@@ -250,6 +284,10 @@ class EventDetailView(DetailView):
         context["can_manage"] = bool(
             user.is_authenticated and (user.is_hq_staff or user.role in {Role.OWNER, Role.ADMIN})
         )
+        context["daily_schedule"] = schedule_for_display(
+            self.object.event_date, self.object.event_end_date, self.object.daily_times,
+            self.object.start_time, self.object.end_time,
+        )
         return context
 
 
@@ -305,17 +343,31 @@ class EventICalExportView(View):
             desc = req.description or ""
             loc = req.location or ""
             dt_date = req.event_date
-            dt_time = req.event_time or time(10, 0)
+            dt_end_date = req.event_end_date or req.event_date
+            first_day = (req.daily_times or {}).get(dt_date.isoformat(), {})
+            last_day = (req.daily_times or {}).get(dt_end_date.isoformat(), {})
+            dt_time = day_time(first_day.get("start") or first_day.get("time")) or req.event_time or time(10, 0)
+            dt_end_time = (
+                day_time(last_day.get("end"))
+                or day_time(last_day.get("start") or last_day.get("time"))
+                or dt_time
+            )
         else:
             evt = get_object_or_404(Event, pk=pk)
             title = evt.title
             desc = evt.description or ""
             loc = evt.location or ""
             dt_date = evt.event_date
-            dt_time = evt.start_time or time(10, 0)
+            dt_end_date = evt.event_end_date or evt.event_date
+            first_day = (evt.daily_times or {}).get(dt_date.isoformat(), {})
+            last_day = (evt.daily_times or {}).get(dt_end_date.isoformat(), {})
+            dt_time = day_time(first_day.get("start")) or evt.start_time or time(10, 0)
+            dt_end_time = day_time(last_day.get("end")) or evt.end_time or dt_time
 
         dt_start = datetime.combine(dt_date, dt_time)
-        dt_end = dt_start + timedelta(hours=2)
+        dt_end = datetime.combine(dt_end_date, dt_end_time)
+        if dt_end <= dt_start:
+            dt_end = dt_start + timedelta(hours=2)
 
         start_str = dt_start.strftime("%Y%m%dT%H%M%S")
         end_str = dt_end.strftime("%Y%m%dT%H%M%S")

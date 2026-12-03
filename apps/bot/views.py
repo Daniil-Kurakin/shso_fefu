@@ -1,3 +1,4 @@
+import hmac
 import json
 import logging
 
@@ -25,11 +26,12 @@ def telegram_webhook(request):
         return HttpResponse("Method not allowed", status=405)
 
     webhook_secret = getattr(settings, "TELEGRAM_WEBHOOK_SECRET", None)
-    if webhook_secret:
-        token_header = request.headers.get("X-Telegram-Bot-Api-Secret-Token")
-        if token_header != webhook_secret:
-            logger.warning("Отклонён вебхук Telegram с неверным секретным токеном.")
-            return HttpResponse("Forbidden", status=403)
+    token_header = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not webhook_secret or not hmac.compare_digest(
+        token_header.encode("utf-8"), webhook_secret.encode("utf-8")
+    ):
+        logger.warning("Отклонён вебхук Telegram с неверным секретным токеном.")
+        return HttpResponse("Forbidden", status=403)
 
     try:
         data = json.loads(request.body.decode("utf-8"))

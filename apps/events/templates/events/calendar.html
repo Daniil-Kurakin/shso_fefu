@@ -172,7 +172,7 @@
                         <div class="flex items-center gap-1.5 truncate">
                           <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ item.dot_color }}"></span>
                           {% if item.start_time %}
-                            <span class="text-[10px] opacity-75 shrink-0">{{ item.start_time|time:"H:i" }}</span>
+                            <span class="text-[10px] opacity-75 shrink-0">{{ item.start_time|time:"H:i" }}{% if item.end_time %}–{{ item.end_time|time:"H:i" }}{% endif %}</span>
                           {% endif %}
                           <span class="truncate">{{ item.title }}</span>
                         </div>

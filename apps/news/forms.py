@@ -42,6 +42,7 @@ class NewsForm(forms.ModelForm):
                         "Краткий анонс новости для отображения в ленте и превью карточки..."
                     ),
                     "class": FORM_TEXTAREA_CSS,
+                    "data-rich-text": "true",
                 }
             ),
             "content": forms.Textarea(
@@ -51,6 +52,7 @@ class NewsForm(forms.ModelForm):
                         "Подробный текст новости. Поддерживается форматирование и абзацы."
                     ),
                     "class": FORM_TEXTAREA_CSS,
+                    "data-rich-text": "true",
                 }
             ),
             "cover": forms.FileInput(attrs={"class": FORM_FILE_CSS, "accept": "image/*"}),

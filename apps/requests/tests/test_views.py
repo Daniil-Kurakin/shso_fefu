@@ -6,19 +6,16 @@ from django.utils import timezone
 
 from apps.accounts.models import Role, User
 from apps.requests.models import CampusPremise, PassRequest, PassVisitor, RoomBookingRequest
-from apps.squads.models import Direction, Membership, Position, Squad, SquadPageRevision
+from apps.squads.models import Direction, Squad, SquadPageRevision
 
 pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
 def user():
-    staff = User.objects.create_user(
+    return User.objects.create_user(
         "user1@example.com", "pass-12345", full_name="Алексей Заявитель", role=Role.SQUAD_STAFF
     )
-    squad = Squad.objects.create(name="Тестовый отряд", direction=Direction.objects.create(name="Тестовое направление"))
-    Membership.objects.create(user=staff, squad=squad, position=Position.objects.create(name="Командир", is_staff=True), is_active=True)
-    return staff
 
 
 @pytest.fixture
@@ -54,7 +51,7 @@ class TestDashboardView:
         url = reverse("requests:dashboard")
         response = client.get(url)
         assert response.status_code == 302
-        assert reverse("accounts:auth_required") in response.url
+        assert "/accounts/login/" in response.url
 
     def test_dashboard_authenticated(self, client, user, room):
         client.force_login(user)
@@ -271,11 +268,11 @@ class TestPassRequestViews:
 
 
 class TestAdminModerationView:
-    def test_moderation_available_to_squad_staff(self, client, user):
+    def test_moderation_requires_admin_or_owner(self, client, user):
         client.force_login(user)
         url = reverse("requests:moderation")
         response = client.get(url)
-        assert response.status_code == 200
+        assert response.status_code == 403
 
     def test_moderation_renders_for_admin(self, client, admin_user):
         client.force_login(admin_user)

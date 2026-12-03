@@ -197,21 +197,25 @@
           this.open(input);
         });
 
-        // Создаем кнопку-иконку часов рядом с инпутом, если её еще нет
-        if (!input.parentElement.querySelector('.tp-clock-icon-btn')) {
-          const wrapper = input.parentElement;
-          if (wrapper && !wrapper.classList.contains('tp-input-wrapper')) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'tp-clock-icon-btn';
-            btn.title = 'Открыть циферблат выбора времени';
-            btn.append(document.getElementById('tp-icon-template').content.cloneNode(true));
-            btn.addEventListener('click', (ev) => {
-              ev.preventDefault();
-              this.open(input);
-            });
-            input.after(btn);
-          }
+        let control = input.closest('.tp-input-wrapper');
+        if (!control) {
+          control = document.createElement('div');
+          control.className = 'tp-input-wrapper';
+          input.before(control);
+          control.append(input);
+        }
+        if (!control.querySelector('.tp-clock-icon-btn')) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tp-clock-icon-btn';
+          btn.title = 'Открыть циферблат выбора времени';
+          btn.setAttribute('aria-label', 'Открыть циферблат выбора времени');
+          btn.append(document.getElementById('tp-icon-template').content.cloneNode(true));
+          btn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            this.open(input);
+          });
+          control.append(btn);
         }
       });
     }

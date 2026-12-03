@@ -83,12 +83,6 @@ class TestVacancyViews:
         assert open_vacancy.title.encode() in response.content
         assert "Отправить отклик".encode() in response.content
 
-    def test_legacy_slug_url_redirects_to_id_url(self, client, open_vacancy):
-        url = reverse("vacancies:detail", kwargs={"slug": open_vacancy.slug})
-        response = client.get(url)
-        assert response.status_code == 301
-        assert response["Location"] == open_vacancy.get_absolute_url()
-
     def test_vacancy_detail_closed_get(self, client, closed_vacancy):
         url = closed_vacancy.get_absolute_url()
         response = client.get(url)

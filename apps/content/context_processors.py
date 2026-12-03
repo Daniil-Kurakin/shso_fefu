@@ -13,9 +13,9 @@ DEFAULT_SETTINGS = {
     "directions_count": "6",
     "work_semester_year": "2026",
     "hq_office": "о. Русский, Кампус ДВФУ, корпус А, уровень 8, ауд. А826",
-    "hq_email": "shso@dvfu.ru",
+    "hq_email": "shsodvfu@yandex.ru",
     "hq_vk": "https://vk.com/shso_fefu",
-    "hq_telegram": "https://t.me/fefudvfu",
+    "hq_telegram": "https://t.me/shtab_dvfu",
     "stats_source": "Александр Кайданович, старт трудового семестра 2026",
 }
 

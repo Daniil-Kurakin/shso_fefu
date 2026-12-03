@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n static richtext %}
 
 {% block title %}{{ hq_request.title }} — {% trans "Запросы" %} — {% trans "ШСО ДВФУ" %}{% endblock %}
 
@@ -36,7 +36,7 @@
 
       {# Обложка / Изображение #}
       {% if hq_request.image %}
-        <div class="relative w-full max-h-96 overflow-hidden bg-gray-900 flex items-center justify-center">
+        <div class="relative w-full aspect-video overflow-hidden bg-gray-900 flex items-center justify-center">
           <img src="{{ hq_request.image.url }}"
                alt="{{ hq_request.title }}"
                class="w-full h-full object-cover">
@@ -90,15 +90,16 @@
             <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">{% trans "Дата проведения" %}</div>
             <div class="text-sm font-bold text-gray-900 flex items-center gap-1.5">
               <span>📅</span>
-              <span>{{ hq_request.event_date|date:"d E Y" }}</span>
+              <span>{{ hq_request.event_date|date:"d E Y" }}{% if hq_request.event_end_date and hq_request.event_end_date != hq_request.event_date %} — {{ hq_request.event_end_date|date:"d E Y" }}{% endif %}</span>
             </div>
           </div>
 
           <div>
-            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">{% trans "Время" %}</div>
-            <div class="text-sm font-bold text-gray-900 flex items-center gap-1.5">
-              <span>⏰</span>
-              <span>{{ hq_request.event_time|time:"H:i"|default:"По согласованию" }}</span>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">{% trans "Время по дням" %}</div>
+            <div class="space-y-1 text-sm font-bold text-gray-900">
+              {% for day in daily_schedule %}
+                <div>{{ day.date|date:"d.m" }}: {% if day.start_time %}{{ day.start_time|time:"H:i" }}{% if day.end_time %}–{{ day.end_time|time:"H:i" }}{% endif %}{% else %}{{ day.time|time:"H:i"|default:"По согласованию" }}{% endif %}</div>
+              {% endfor %}
             </div>
           </div>
 
@@ -125,7 +126,7 @@
             {% trans "Описание запроса" %}
           </h2>
           <div class="prose prose-blue max-w-none text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-            {{ hq_request.description }}
+            {{ hq_request.description|rich_text }}
           </div>
         </div>
 

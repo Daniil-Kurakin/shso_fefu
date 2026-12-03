@@ -5,6 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -19,7 +20,9 @@ from django.views.generic import (
     UpdateView,
 )
 
+from apps.accounts.models import Role
 from apps.content.models import CustomPage
+from apps.core.daily_schedule import schedule_for_display
 from apps.news.models import News
 from apps.squads.models import SquadPageRevision
 
@@ -192,6 +195,31 @@ class RoomBookingCancelView(LoginRequiredMixin, View):
         return redirect("requests:dashboard")
 
 
+class StaffRequestDeleteView(LoginRequiredMixin, View):
+    model = None
+    label = "заявку"
+    tab = "rooms"
+
+    def post(self, request, pk):
+        if request.user.role not in {Role.ADMIN, Role.CURATOR, Role.OWNER}:
+            raise PermissionDenied
+        obj = get_object_or_404(self.model, pk=pk)
+        obj.delete()
+        messages.success(request, _(f"{self.label.capitalize()} удалена."))
+        return redirect(f"{reverse('requests:moderation')}?tab={self.tab}")
+
+
+class RoomBookingDeleteView(StaffRequestDeleteView):
+    model = RoomBookingRequest
+    label = "заявка на бронирование"
+
+
+class PassRequestDeleteView(StaffRequestDeleteView):
+    model = PassRequest
+    label = "заявка на пропуск"
+    tab = "passes"
+
+
 class PassRequestCreateView(CommandStaffRequiredMixin, CreateView):
     """Подача заявки на пропуск с добавлением посетителей."""
 
@@ -217,6 +245,21 @@ class PassRequestCreateView(CommandStaffRequiredMixin, CreateView):
         visitor_formset = context["visitor_formset"]
 
         if not visitor_formset.is_valid():
+            return self.render_to_response(
+                self.get_context_data(form=form, visitor_formset=visitor_formset)
+            )
+
+        manual_count = sum(
+            bool(item.cleaned_data.get("full_name"))
+            for item in visitor_formset.forms
+            if item.cleaned_data and not item.cleaned_data.get("DELETE")
+        )
+        pass_type = form.cleaned_data["pass_type"]
+        if pass_type == PassRequest.PassType.INDIVIDUAL and not manual_count:
+            form.add_error(None, _("Добавьте хотя бы одного посетителя с ФИО и телефоном."))
+        elif pass_type != PassRequest.PassType.INDIVIDUAL and manual_count:
+            form.add_error(None, _("Для этого типа пропуска не добавляйте посетителей вручную."))
+        if form.errors:
             return self.render_to_response(
                 self.get_context_data(form=form, visitor_formset=visitor_formset)
             )
@@ -250,12 +293,31 @@ class PassRequestDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView)
     def test_func(self):
         obj = self.get_object()
         user = self.request.user
-        return obj.user == user or user.is_request_moderator or user.can_manage_squad(obj.squad)
+        return (obj.user == user or user.is_request_moderator or user.can_manage_squad(obj.squad))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["visitors"] = self.object.visitors.all()
+        context["can_cancel"] = self.request.user.is_request_moderator or self.object.user == self.request.user
         return context
+
+
+class PassVisitorListDownloadView(LoginRequiredMixin, View):
+    """Скачивание Excel со списком только заявителем или сотрудником штаба."""
+
+    def get(self, request, pk):
+        pass_request = get_object_or_404(PassRequest, pk=pk)
+        if not (pass_request.user == request.user or request.user.is_request_moderator
+                or request.user.can_manage_squad(pass_request.squad)):
+            raise PermissionDenied
+        if not pass_request.visitor_list:
+            raise Http404
+        try:
+            response = FileResponse(pass_request.visitor_list.open("rb"), as_attachment=True)
+        except FileNotFoundError as exc:
+            raise Http404 from exc
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 class PassRequestCancelView(LoginRequiredMixin, View):
@@ -288,6 +350,7 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        view_only_passes = False
         tab = self.request.GET.get("tab", "rooms")
         if not self.request.user.is_hq_staff and tab not in {"rooms", "passes"}:
             tab = "rooms"
@@ -343,8 +406,10 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
         elif status_filter == "rejected":
             news_qs = news_qs.filter(status=News.Status.RETURNED)
 
-        context["tab"] = tab
+        context["can_delete_requests"] = self.request.user.role in {Role.ADMIN, Role.CURATOR, Role.OWNER}
+        context["view_only_passes"] = view_only_passes
         context["can_review_requests"] = self.request.user.is_request_moderator
+        context["tab"] = tab
         context["status_filter"] = status_filter
         context["room_bookings"] = room_qs
         context["pass_requests"] = pass_qs
@@ -368,12 +433,8 @@ class AdminModerationView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
         context["hq_requests_count"] = context["hq_requests"].count()
 
         # Бейджи количества ожидающих согласования
-        context["pending_rooms_count"] = room_qs.filter(
-            status=RoomBookingRequest.Status.SUBMITTED
-        ).count()
-        context["pending_passes_count"] = pass_qs.filter(
-            status=PassRequest.Status.SUBMITTED
-        ).count()
+        context["pending_rooms_count"] = room_qs.filter(status=RoomBookingRequest.Status.SUBMITTED).count()
+        context["pending_passes_count"] = pass_qs.filter(status=PassRequest.Status.SUBMITTED).count()
         context["pending_revisions_count"] = SquadPageRevision.objects.filter(
             status=SquadPageRevision.Status.PENDING
         ).count()
@@ -592,6 +653,10 @@ class HQRequestDetailView(DetailView):
         context["user_responded"] = user_responded
         context["user_response"] = user_response
         context["user_can_respond"] = user_can_respond
+        context["daily_schedule"] = schedule_for_display(
+            hq_req.event_date, hq_req.event_end_date, hq_req.daily_times,
+            legacy_time=hq_req.event_time,
+        )
         context["response_form"] = HQRequestResponseForm()
         return context
 
