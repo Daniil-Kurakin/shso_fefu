@@ -222,9 +222,10 @@ class TestPassRequestViews:
 
         data = {
             "title": "Гости на фестиваль",
-            "pass_type": PassRequest.PassType.GROUP,
+            "pass_type": PassRequest.PassType.INDIVIDUAL,
             "visit_date": visit_d.strftime("%Y-%m-%d"),
             "entry_point": "Северные ворота",
+            "visited_objects": "Корпус А",
             "data_consent": True,
             # Management form для visitors formset
             "visitors-TOTAL_FORMS": "2",
@@ -273,11 +274,11 @@ class TestPassRequestViews:
 
 
 class TestAdminModerationView:
-    def test_moderation_requires_admin_or_owner(self, client, user):
+    def test_moderation_renders_for_squad_staff(self, client, user):
         client.force_login(user)
         url = reverse("requests:moderation")
         response = client.get(url)
-        assert response.status_code == 403
+        assert response.status_code == 200
 
     def test_moderation_renders_for_admin(self, client, admin_user):
         client.force_login(admin_user)
