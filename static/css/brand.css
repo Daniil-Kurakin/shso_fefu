@@ -70,3 +70,13 @@ h6 {
   letter-spacing: 0.04em;
   font-size: max(2rem, 1.25em);
 }
+
+.font-heading.home-hero-title {
+  font-size: clamp(3rem, 7vw, 5.5rem);
+}
+
+@media (min-width: 1024px) {
+  .font-heading.home-hero-title {
+    font-size: 11rem;
+  }
+}
