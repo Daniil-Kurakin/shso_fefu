@@ -556,6 +556,7 @@ class PassRequest(models.Model):
                 "visited_objects",
                 "car_make",
                 "car_model",
+                "car_number",
                 "car_pass_reason",
             ):
                 if not getattr(self, field):

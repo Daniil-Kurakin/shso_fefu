@@ -184,8 +184,12 @@ class TestPassRequestModel:
             title="Доставка декораций",
             pass_type=PassRequest.PassType.VEHICLE,
             visit_date=visit_d,
+            entry_point="Северные ворота",
+            visited_objects="Склад",
+            car_make="ГАЗ",
             car_model="ГАЗель",
             car_number="",
+            car_pass_reason="Доставка декораций для мероприятия",
         )
         with pytest.raises(ValidationError) as exc:
             pass_req.clean()

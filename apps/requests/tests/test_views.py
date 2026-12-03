@@ -6,16 +6,21 @@ from django.utils import timezone
 
 from apps.accounts.models import Role, User
 from apps.requests.models import CampusPremise, PassRequest, PassVisitor, RoomBookingRequest
-from apps.squads.models import Direction, Squad, SquadPageRevision
+from apps.squads.models import Direction, Membership, Position, Squad, SquadPageRevision
 
 pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
 def user():
-    return User.objects.create_user(
+    user = User.objects.create_user(
         "user1@example.com", "pass-12345", full_name="Алексей Заявитель", role=Role.SQUAD_STAFF
     )
+    direction = Direction.objects.create(name="Строительное", slug="stroitelnoe")
+    squad = Squad.objects.create(name="ССО Тест", slug="sso-test", direction=direction)
+    position = Position.objects.create(name="Командир тестового отряда", is_staff=True)
+    Membership.objects.create(user=user, squad=squad, position=position)
+    return user
 
 
 @pytest.fixture
@@ -51,7 +56,7 @@ class TestDashboardView:
         url = reverse("requests:dashboard")
         response = client.get(url)
         assert response.status_code == 302
-        assert "/accounts/login/" in response.url
+        assert reverse("accounts:auth_required") in response.url
 
     def test_dashboard_authenticated(self, client, user, room):
         client.force_login(user)

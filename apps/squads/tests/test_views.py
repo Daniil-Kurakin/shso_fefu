@@ -112,7 +112,7 @@ class TestSquadRevisionView:
         url = reverse("squads:revision_create", kwargs={"slug": squad.slug})
         response = client.get(url)
         assert response.status_code == 302
-        assert "login" in response["Location"]
+        assert reverse("accounts:auth_required") in response["Location"]
 
     def test_revision_permission_stranger_forbidden(self, client, squad, stranger):
         client.force_login(stranger)
